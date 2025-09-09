@@ -250,12 +250,17 @@ def task_info(ctx, task_name: str):
 @click.option("--host", default="localhost", help="Host to bind the web server")
 @click.option("--port", default=8080, type=int, help="Port to bind the web server")
 @click.option("--debug", is_flag=True, help="Run in debug mode")
+@click.option("--auto-src", "--auto-src-path", type=click.Path(exists=True, path_type=Path), help="Path to auto_src directory containing Java automation functions")
 @click.pass_context
-def web_ui(ctx, host: str, port: int, debug: bool):
+def web_ui(ctx, host: str, port: int, debug: bool, auto_src: Optional[Path]):
     """
     Start the web UI server.
     """
     config = ctx.obj["config"]
+    
+    # Add auto_src path to config if provided
+    if auto_src:
+        config.auto_src_path = str(auto_src)
     
     try:
         from automation_script_agent.web import create_app
@@ -267,6 +272,8 @@ def web_ui(ctx, host: str, port: int, debug: bool):
         click.echo(f"   Port: {port}")
         click.echo(f"   Environment: {config.environment}")
         click.echo(f"   Debug Mode: {debug or config.debug}")
+        if auto_src:
+            click.echo(f"   Auto Source Path: {auto_src}")
         click.echo()
         click.echo(f"🌐 Web UI available at: http://{host}:{port}")
         click.echo(f"📊 API Health Check: http://{host}:{port}/api/health")

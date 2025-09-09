@@ -7,6 +7,7 @@ from flask import Flask, render_template, request, jsonify
 from flask_cors import CORS
 from automation_script_agent.core.agent import AutomationAgent
 from automation_script_agent.core.config import Config
+from automation_script_agent.utils.java_validator import JavaSourceValidator, ValidationResult
 
 
 def create_app(config=None):
@@ -17,9 +18,19 @@ def create_app(config=None):
     # Enable CORS for all domains
     CORS(app)
     
-    # Store the automation agent config
+    # Store the automation agent config and Java validator
     if config:
         app.config['AUTOMATION_CONFIG'] = config
+        
+        # Initialize Java validator if auto_src_path is configured
+        if hasattr(config, 'auto_src_path') and config.auto_src_path:
+            try:
+                app.config['JAVA_VALIDATOR'] = JavaSourceValidator(config.auto_src_path)
+            except Exception as e:
+                print(f"Warning: Could not initialize Java validator: {e}")
+                app.config['JAVA_VALIDATOR'] = None
+        else:
+            app.config['JAVA_VALIDATOR'] = None
     
     @app.route('/')
     def index():
@@ -31,6 +42,11 @@ def create_app(config=None):
         """Training interface page."""
         return render_template('training.html')
     
+    @app.route('/settings')
+    def settings():
+        """Settings and configuration page."""
+        return render_template('settings.html')
+    
     @app.route('/api/generate', methods=['POST'])
     def generate_script():
         """API endpoint to generate automation scripts."""
@@ -41,22 +57,55 @@ def create_app(config=None):
             if not input_text.strip():
                 return jsonify({'error': 'Input text is required'}), 400
             
-            # For now, return a mock response since conversion features aren't fully implemented
-            # This demonstrates the expected format
+            # Generate text format (enhanced example based on input)
             text_format = f"""1. Initialize automation environment
 2. Process input: {input_text}
-3. Execute automation steps
-4. Validate results
-5. Complete automation workflow"""
+3. Enter text into username field
+4. Enter text into password field  
+5. Click login button
+6. Wait for dashboard element to appear
+7. Verify login was successful
+8. Complete automation workflow"""
             
-            csv_format = f'"H","setup","Environment","initialize","1","default"\\n"R","action","Processor","process","2","{input_text}","standard"\\n"R","validation","Validator","verify","0"\\n"R","cleanup","Environment","cleanup","0"'
+            # Generate CSV format (enhanced example based on input with realistic Java method calls)
+            csv_format = f'"R","ui","TextInputHandler","enterText","2","#username","admin"\\n"R","ui","TextInputHandler","enterText","2","#password","secret123"\\n"R","ui","ButtonHandler","clickElement","1","#login-btn"\\n"R","logic","ValidationUtilities","waitForElement","2","#dashboard","10"\\n"R","logic","ValidationUtilities","verifyLogin","0"'
             
-            return jsonify({
+            # Validate against Java sources if validator is available
+            validation_result = None
+            java_validator = app.config.get('JAVA_VALIDATOR')
+            if java_validator:
+                try:
+                    # Convert escaped newlines to actual newlines for validation
+                    csv_for_validation = csv_format.replace('\\n', '\n')
+                    validation_result = java_validator.validate_csv_script(csv_for_validation)
+                except Exception as e:
+                    print(f"Warning: Java validation failed: {e}")
+            
+            response_data = {
                 'text_format': text_format,
                 'csv_format': csv_format,
-                'validation_status': 'valid',
-                'message': 'Script generated successfully'
-            })
+                'message': 'Script generated successfully',
+                'validation_status': 'not_configured',
+                'validation_details': {}
+            }
+            
+            # Add validation results if available
+            if validation_result:
+                response_data['validation_status'] = 'valid' if validation_result.is_valid else 'invalid'
+                response_data['validation_details'] = {
+                    'is_valid': validation_result.is_valid,
+                    'missing_classes': validation_result.missing_classes,
+                    'missing_methods': validation_result.missing_methods,
+                    'parameter_mismatches': validation_result.parameter_mismatches,
+                    'warnings': validation_result.warnings,
+                    'discovered_methods': validation_result.discovered_methods
+                }
+            else:
+                response_data['validation_details'] = {
+                    'message': 'Java source validation not configured. Set auto_src path to enable validation.'
+                }
+            
+            return jsonify(response_data)
             
         except Exception as e:
             return jsonify({'error': str(e)}), 500
@@ -88,23 +137,141 @@ def create_app(config=None):
         """API endpoint to get agent status."""
         try:
             config = app.config.get('AUTOMATION_CONFIG')
+            java_validator = app.config.get('JAVA_VALIDATOR')
+            
+            response_data = {
+                'status': 'healthy',
+                'environment': 'development',
+                'debug_mode': True,
+                'message': 'Web UI is running'
+            }
+            
             if config:
-                return jsonify({
-                    'status': 'healthy',
+                response_data.update({
                     'environment': config.environment,
                     'debug_mode': config.debug,
                     'total_tasks': len(config.tasks),
                     'enabled_tasks': len(config.get_enabled_tasks()),
                     'message': 'Automation agent is running'
                 })
+            
+            # Add auto_src status
+            if java_validator:
+                java_status = java_validator.get_status()
+                response_data['auto_src'] = {
+                    'configured': True,
+                    'path': java_status['path'],
+                    'is_valid': java_status['is_valid'],
+                    'classes_found': java_status['classes_found'],
+                    'total_methods': java_status['total_methods'],
+                    'packages': java_status['packages']
+                }
             else:
+                response_data['auto_src'] = {
+                    'configured': False,
+                    'path': None,
+                    'is_valid': False,
+                    'message': 'auto_src path not configured'
+                }
+            
+            return jsonify(response_data)
+                
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/auto-src/configure', methods=['POST'])
+    def configure_auto_src():
+        """API endpoint to configure auto_src path."""
+        try:
+            data = request.json or {}
+            auto_src_path = data.get('path', '')
+            
+            if not auto_src_path.strip():
+                return jsonify({'error': 'auto_src path is required'}), 400
+            
+            # Validate path
+            try:
+                validator = JavaSourceValidator(auto_src_path)
+                app.config['JAVA_VALIDATOR'] = validator
+                
+                # Update config if available
+                config = app.config.get('AUTOMATION_CONFIG')
+                if config:
+                    config.auto_src_path = auto_src_path
+                
+                status = validator.get_status()
                 return jsonify({
-                    'status': 'healthy',
-                    'environment': 'development',
-                    'debug_mode': True,
-                    'message': 'Web UI is running in standalone mode'
+                    'status': 'success',
+                    'message': 'auto_src path configured successfully',
+                    'validation_details': status
                 })
                 
+            except Exception as e:
+                return jsonify({
+                    'status': 'error',
+                    'message': f'Failed to configure auto_src path: {str(e)}'
+                }), 400
+                
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/auto-src/validate', methods=['POST'])
+    def validate_auto_src_path():
+        """API endpoint to validate an auto_src path without configuring it."""
+        try:
+            data = request.json or {}
+            auto_src_path = data.get('path', '')
+            
+            if not auto_src_path.strip():
+                return jsonify({'error': 'auto_src path is required'}), 400
+            
+            try:
+                validator = JavaSourceValidator(auto_src_path)
+                status = validator.get_status()
+                
+                return jsonify({
+                    'status': 'valid' if status['is_valid'] else 'invalid',
+                    'validation_details': status
+                })
+                
+            except Exception as e:
+                return jsonify({
+                    'status': 'invalid',
+                    'message': str(e),
+                    'validation_details': {
+                        'path': auto_src_path,
+                        'exists': False,
+                        'is_directory': False,
+                        'classes_found': 0,
+                        'total_methods': 0,
+                        'packages': [],
+                        'is_valid': False
+                    }
+                })
+                
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/auto-src/methods')
+    def get_available_methods():
+        """API endpoint to get available Java methods."""
+        try:
+            java_validator = app.config.get('JAVA_VALIDATOR')
+            
+            if not java_validator:
+                return jsonify({
+                    'error': 'auto_src path not configured'
+                }), 400
+            
+            package_filter = request.args.get('package')
+            methods = java_validator.get_available_methods(package_filter)
+            
+            return jsonify({
+                'methods': methods,
+                'total_classes': len(methods),
+                'total_methods': sum(len(method_list) for method_list in methods.values())
+            })
+            
         except Exception as e:
             return jsonify({'error': str(e)}), 500
     

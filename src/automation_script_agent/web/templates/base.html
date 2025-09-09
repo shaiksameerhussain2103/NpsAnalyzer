@@ -48,7 +48,10 @@
                     🎯 Generate Scripts
                 </a>
                 <a class="nav-link {% if request.endpoint == 'training' %}active{% endif %}" href="{{ url_for('training') }}">
-                    🧠 Training
+                    🎓 Training
+                </a>
+                <a class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}" href="{{ url_for('settings') }}">
+                    ⚙️ Settings
                 </a>
                 <span class="nav-link" id="status-indicator">
                     <span class="status-indicator status-healthy"></span> Ready

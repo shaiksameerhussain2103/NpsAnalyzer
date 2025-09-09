@@ -100,6 +100,9 @@ class Config(BaseModel):
     api_settings: Dict[str, Any] = Field(
         default_factory=dict, description="API settings"
     )
+    auto_src_path: Optional[str] = Field(
+        default=None, description="Path to auto_src directory containing Java automation functions"
+    )
 
     @validator("environment")
     def validate_environment(cls, v: str) -> str:

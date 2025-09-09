@@ -7,6 +7,17 @@
     <div class="col-12">
         <h1 class="mb-4">🎯 Generate Automation Scripts</h1>
         <p class="lead">Convert plain English descriptions into structured automation scripts in both text and CSV formats.</p>
+        
+        <!-- auto_src Status Banner -->
+        <div id="autoSrcStatus" class="alert" role="alert" style="display: none;">
+            <div class="d-flex align-items-center">
+                <div id="autoSrcIcon" class="me-2"></div>
+                <div>
+                    <strong>Java Source Validation:</strong> <span id="autoSrcMessage"></span>
+                    <a href="{{ url_for('settings') }}" class="btn btn-sm btn-outline-primary ms-2">⚙️ Configure</a>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -92,11 +103,38 @@
 <div class="row" id="validationSection" style="display: none;">
     <div class="col-12">
         <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0">✅ Validation Status</h6>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">🔍 Java Source Validation</h6>
+                <span id="validationBadge" class="badge"></span>
             </div>
             <div class="card-body">
-                <div id="validationStatus"></div>
+                <div id="validationStatus">
+                    <!-- Validation details will be populated here -->
+                </div>
+                
+                <!-- Detailed validation results -->
+                <div id="validationDetails" style="display: none;">
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-4" id="missingClasses" style="display: none;">
+                            <h6 class="text-danger">❌ Missing Classes</h6>
+                            <ul class="list-unstyled small" id="missingClassesList"></ul>
+                        </div>
+                        <div class="col-md-4" id="missingMethods" style="display: none;">
+                            <h6 class="text-warning">⚠️ Missing Methods</h6>
+                            <ul class="list-unstyled small" id="missingMethodsList"></ul>
+                        </div>
+                        <div class="col-md-4" id="parameterMismatches" style="display: none;">
+                            <h6 class="text-info">🔢 Parameter Mismatches</h6>
+                            <ul class="list-unstyled small" id="parameterMismatchesList"></ul>
+                        </div>
+                    </div>
+                    
+                    <div id="validationWarnings" style="display: none;">
+                        <h6 class="text-secondary">⚠️ Warnings</h6>
+                        <ul class="list-unstyled small" id="validationWarningsList"></ul>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -150,10 +188,48 @@
     let lastGeneratedText = '';
     let lastGeneratedCsv = '';
 
+    // Load auto_src status on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadAutoSrcStatus();
+    });
+
     document.getElementById('generateForm').addEventListener('submit', function(e) {
         e.preventDefault();
         generateScript();
     });
+
+    function loadAutoSrcStatus() {
+        fetch('/api/status')
+            .then(response => response.json())
+            .then(data => {
+                displayAutoSrcStatus(data.auto_src || {});
+            })
+            .catch(error => {
+                console.error('Error loading auto_src status:', error);
+            });
+    }
+
+    function displayAutoSrcStatus(autoSrcData) {
+        const statusBanner = document.getElementById('autoSrcStatus');
+        const icon = document.getElementById('autoSrcIcon');
+        const message = document.getElementById('autoSrcMessage');
+        
+        if (autoSrcData.configured && autoSrcData.is_valid) {
+            statusBanner.className = 'alert alert-success';
+            icon.innerHTML = '🟢';
+            message.innerHTML = `Connected to ${autoSrcData.path} (${autoSrcData.classes_found} classes, ${autoSrcData.total_methods} methods)`;
+        } else if (autoSrcData.configured) {
+            statusBanner.className = 'alert alert-warning';
+            icon.innerHTML = '🟡';
+            message.innerHTML = `Path configured but validation issues detected: ${autoSrcData.path}`;
+        } else {
+            statusBanner.className = 'alert alert-info';
+            icon.innerHTML = '🔴';
+            message.innerHTML = 'Java source validation not configured. Configure auto_src path for enhanced script validation.';
+        }
+        
+        statusBanner.style.display = 'block';
+    }
 
     function generateScript() {
         const inputText = document.getElementById('inputText').value.trim();
@@ -197,13 +273,7 @@
             document.getElementById('validationSection').style.display = 'block';
             
             // Update validation status
-            const validationHtml = `
-                <div class="alert alert-${data.validation_status === 'valid' ? 'success' : 'warning'}" role="alert">
-                    <strong>Status:</strong> ${data.validation_status} 
-                    <br><small>${data.message}</small>
-                </div>
-            `;
-            document.getElementById('validationStatus').innerHTML = validationHtml;
+            displayValidationResults(data.validation_status, data.validation_details, data.message);
             
             showToast('Script generated successfully!', 'success');
             
@@ -219,6 +289,94 @@
             generateBtn.disabled = false;
             loadingSpinner.classList.add('d-none');
         });
+    }
+
+    function displayValidationResults(status, details, message) {
+        const validationBadge = document.getElementById('validationBadge');
+        const validationStatus = document.getElementById('validationStatus');
+        const validationDetails = document.getElementById('validationDetails');
+        
+        // Update badge
+        if (status === 'valid') {
+            validationBadge.className = 'badge bg-success';
+            validationBadge.textContent = '✅ Valid';
+        } else if (status === 'invalid') {
+            validationBadge.className = 'badge bg-danger';
+            validationBadge.textContent = '❌ Invalid';
+        } else {
+            validationBadge.className = 'badge bg-secondary';
+            validationBadge.textContent = '⚠️ Not Validated';
+        }
+        
+        // Update main status message
+        let statusHtml = `<div class="alert alert-${getAlertClass(status)}" role="alert">`;
+        
+        if (status === 'not_configured') {
+            statusHtml += `<strong>Validation not configured:</strong> ${details.message}`;
+        } else if (details && details.is_valid !== undefined) {
+            statusHtml += `<strong>Validation ${details.is_valid ? 'passed' : 'failed'}:</strong> `;
+            statusHtml += `Found ${details.discovered_methods} automation methods in Java sources.`;
+        } else {
+            statusHtml += `<strong>Status:</strong> ${message}`;
+        }
+        
+        statusHtml += '</div>';
+        validationStatus.innerHTML = statusHtml;
+        
+        // Show detailed validation results if available
+        if (details && details.is_valid !== undefined && !details.is_valid) {
+            displayDetailedValidationErrors(details);
+            validationDetails.style.display = 'block';
+        } else {
+            validationDetails.style.display = 'none';
+        }
+    }
+
+    function displayDetailedValidationErrors(details) {
+        // Missing classes
+        if (details.missing_classes && details.missing_classes.length > 0) {
+            document.getElementById('missingClasses').style.display = 'block';
+            document.getElementById('missingClassesList').innerHTML = 
+                details.missing_classes.map(item => `<li class="text-danger">${item}</li>`).join('');
+        } else {
+            document.getElementById('missingClasses').style.display = 'none';
+        }
+        
+        // Missing methods
+        if (details.missing_methods && details.missing_methods.length > 0) {
+            document.getElementById('missingMethods').style.display = 'block';
+            document.getElementById('missingMethodsList').innerHTML = 
+                details.missing_methods.map(item => `<li class="text-warning">${item}</li>`).join('');
+        } else {
+            document.getElementById('missingMethods').style.display = 'none';
+        }
+        
+        // Parameter mismatches
+        if (details.parameter_mismatches && details.parameter_mismatches.length > 0) {
+            document.getElementById('parameterMismatches').style.display = 'block';
+            document.getElementById('parameterMismatchesList').innerHTML = 
+                details.parameter_mismatches.map(item => `<li class="text-info">${item}</li>`).join('');
+        } else {
+            document.getElementById('parameterMismatches').style.display = 'none';
+        }
+        
+        // Warnings
+        if (details.warnings && details.warnings.length > 0) {
+            document.getElementById('validationWarnings').style.display = 'block';
+            document.getElementById('validationWarningsList').innerHTML = 
+                details.warnings.map(item => `<li class="text-secondary">${item}</li>`).join('');
+        } else {
+            document.getElementById('validationWarnings').style.display = 'none';
+        }
+    }
+
+    function getAlertClass(status) {
+        switch (status) {
+            case 'valid': return 'success';
+            case 'invalid': return 'danger';
+            case 'not_configured': return 'info';
+            default: return 'warning';
+        }
     }
 
     function loadExample() {
@@ -262,6 +420,54 @@
         window.URL.revokeObjectURL(url);
         
         showToast(`Downloaded ${filename}`, 'success');
+    }
+
+    function copyToClipboard(elementId) {
+        const element = document.getElementById(elementId);
+        const text = element.textContent;
+        
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copied to clipboard!', 'success');
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+                showToast('Failed to copy to clipboard', 'error');
+            });
+        } else {
+            // Fallback for older browsers
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Copied to clipboard!', 'success');
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+                showToast('Failed to copy to clipboard', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+    }
+
+    function showToast(message, type) {
+        // Create toast element
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${getAlertClass(type)} alert-dismissible fade show position-fixed`;
+        toast.style.cssText = 'top: 20px; right: 20px; z-index: 1050; min-width: 300px;';
+        toast.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.body.appendChild(toast);
+        
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            if (toast.parentNode) {
+                toast.parentNode.removeChild(toast);
+            }
+        }, 5000);
     }
 </script>
 {% endblock %}

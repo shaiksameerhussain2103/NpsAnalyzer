@@ -242,12 +242,70 @@ pip install automation-script-agent
    automation-agent web-ui --host localhost --port 8080
    ```
 
-2. **Generate Automation Scripts**:
+2. **Configure auto_src Path (Required for Validation)**:
+   - **Via Command Line**: Start the web UI with auto_src path
+     ```bash
+     automation-agent web-ui --host localhost --port 8080 --auto-src ./path/to/auto_src
+     ```
+   - **Via Web Interface**: Use the settings panel in the UI to configure the path
+     - Navigate to "Settings" section in the web UI
+     - Enter the path to your auto_src directory containing Java automation functions
+     - Click "Validate Path" to verify the directory structure
+     - Save configuration for future sessions
+
+3. **Generate Automation Scripts**:
    - Navigate to `http://localhost:8080` in your browser
+   - Ensure auto_src path is configured (green indicator in status bar)
    - Enter plain English description in the input field
    - Click "Generate Script" button
    - View generated automation script in both text and CSV formats
+   - Real-time validation shows which Java methods exist in your auto_src
    - Download scripts or copy to clipboard
+
+#### auto_src Path Configuration
+
+The automation agent requires access to your Java automation functions directory (`auto_src`) to validate generated CSV scripts against actual implementations.
+
+**Configuration Methods:**
+
+1. **Command Line (Recommended)**:
+   ```bash
+   # Start with auto_src path
+   automation-agent web-ui --auto-src /path/to/your/auto_src --host localhost --port 8080
+   
+   # Example with relative path
+   automation-agent web-ui --auto-src ./automation/auto_src --port 8080
+   
+   # Example with absolute path
+   automation-agent web-ui --auto-src C:\projects\automation\auto_src --port 8080
+   ```
+
+2. **Web UI Settings Panel**:
+   - Navigate to the "Settings" tab in the web interface
+   - Enter your auto_src directory path in the "Java Source Path" field
+   - Click "Browse" to select directory (if file system access is enabled)
+   - Click "Validate Path" to verify directory structure
+   - Save configuration for persistent storage
+
+3. **Configuration File**:
+   ```yaml
+   # config/development.yaml
+   java_validation:
+     auto_src_path: "./path/to/auto_src"
+     enable_validation: true
+     strict_mode: true
+   ```
+
+**Path Validation:**
+- ✅ **Valid Structure**: Directory contains Java packages and classes
+- ✅ **Method Discovery**: Agent can scan and index available automation methods  
+- ⚠️ **Warnings**: Missing packages or classes for generated CSV entries
+- ❌ **Invalid Path**: Directory doesn't exist or lacks proper structure
+
+**Status Indicators in UI:**
+- 🟢 **Connected**: auto_src path configured and validated
+- 🟡 **Warning**: Path configured but some validation issues
+- 🔴 **Disconnected**: No auto_src path configured or invalid path
 
 #### Training the Agent
 1. **Access Training Interface**:
@@ -292,13 +350,22 @@ automation-agent convert --input "Initialize Chrome browser, login with admin cr
 
 #### Script Generation Interface
 - **Input Panel**: Large text area for entering plain English descriptions
-- **Generate Button**: Convert input to automation scripts
+- **auto_src Path Selector**: Configure Java source directory for validation
+- **Path Status Indicator**: Real-time validation status of auto_src directory
+- **Generate Button**: Convert input to automation scripts with validation
 - **Dual Output Display**: 
   - **Text Format**: Human-readable automation steps
-  - **CSV Format**: Executable automation script
+  - **CSV Format**: Executable automation script with validation markers
+- **Validation Panel**: Shows which Java methods exist/missing in auto_src
 - **Download Options**: Save scripts as `.txt` or `.csv` files
 - **Copy to Clipboard**: Quick copy functionality for both formats
-- **Validation Status**: Real-time validation against auto_src Java implementations
+
+#### Settings & Configuration Interface
+- **auto_src Path Configuration**: Browse and select Java automation functions directory
+- **Path Validation**: Real-time verification of directory structure and Java classes
+- **Method Discovery**: Automatic scanning and indexing of available automation methods
+- **Validation Settings**: Configure strict/lenient validation modes
+- **Export/Import Settings**: Save and load configuration for different projects
 
 #### Training Interface
 - **Training Input**: Enter plain English for training examples
@@ -309,7 +376,17 @@ automation-agent convert --input "Initialize Chrome browser, login with admin cr
 
 #### Example Web UI Workflow
 
-1. **Generate Script**:
+1. **Setup auto_src Path**:
+   ```
+   # Start web UI with auto_src path
+   automation-agent web-ui --auto-src ./my_project/auto_src --port 8080
+   
+   # Or configure via UI Settings:
+   Settings → Java Source Path → Browse → Select auto_src directory → Validate
+   Status: 🟢 Connected - 156 automation methods discovered
+   ```
+
+2. **Generate Script**:
    ```
    Input: "Login with admin credentials and navigate to dashboard"
    
@@ -468,9 +545,18 @@ from automation_script_agent import AutomationAgent
 from automation_script_agent.config import Config
 from automation_script_agent.training import VectorTrainer
 
-# Initialize with configuration
+# Initialize with configuration and auto_src path
 config = Config.from_file("config/production.yaml")
-agent = AutomationAgent(config)
+agent = AutomationAgent(config, auto_src_path="./path/to/auto_src")
+
+# Or configure auto_src path dynamically
+agent.configure_auto_src_path("/absolute/path/to/auto_src")
+
+# Validate auto_src path and discover methods
+validation_result = agent.validate_auto_src_path()
+print(f"Auto_src Status: {validation_result.status}")
+print(f"Methods Discovered: {len(validation_result.discovered_methods)}")
+print(f"Packages Found: {validation_result.packages}")
 
 # 1. Generate automation scripts with dual output
 plain_english = """
@@ -478,10 +564,10 @@ Execute the login procedure, then run data validation tests,
 and finally execute the cleanup procedures
 """
 
-# Generate both text and CSV formats
+# Generate both text and CSV formats with validation
 result = agent.convert_to_dual_format(
     plain_english, 
-    auto_src_path="./auto_src",
+    auto_src_path="./auto_src",  # Can override instance setting
     validate_implementation=True
 )
 
@@ -903,9 +989,23 @@ Key environment variables:
 - `LOG_LEVEL`: Logging level (DEBUG/INFO/WARNING/ERROR)
 - `CONFIG_PATH`: Path to configuration file
 - `VECTOR_DB_PATH`: Path to vector database storage
-- `AUTO_SRC_PATH`: Path to Java source code directory
+- `AUTO_SRC_PATH`: Path to Java source code directory containing automation functions
 - `WEB_UI_HOST`: Web UI host address (default: localhost)
 - `WEB_UI_PORT`: Web UI port number (default: 8080)
+
+**auto_src Path Configuration Examples:**
+```bash
+# Set via environment variable (Windows)
+set AUTO_SRC_PATH=C:\projects\automation\auto_src
+automation-agent web-ui
+
+# Set via environment variable (Linux/macOS)  
+export AUTO_SRC_PATH=/home/user/projects/automation/auto_src
+automation-agent web-ui
+
+# Override via command line (takes precedence over environment variable)
+automation-agent web-ui --auto-src ./custom/auto_src --port 8080
+```
 
 ## 🧪 Testing
 
