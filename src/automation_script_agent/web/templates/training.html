@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}Training - Automation Script Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">🧠 Train the Automation Agent</h1>
+        <p class="lead">Improve the agent's accuracy by providing examples of plain English inputs and their expected automation scripts.</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Training Form -->
+    <div class="col-md-8 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">📚 Add Training Example</h5>
+            </div>
+            <div class="card-body">
+                <form id="trainingForm">
+                    <div class="mb-3">
+                        <label for="trainingInput" class="form-label">Plain English Input:</label>
+                        <textarea 
+                            class="form-control" 
+                            id="trainingInput" 
+                            rows="3" 
+                            placeholder="Example: Logout from the application"
+                            required></textarea>
+                        <div class="form-text">Enter the plain English description that should generate the automation script below.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="expectedOutput" class="form-label">Expected Automation Script:</label>
+                        <textarea 
+                            class="form-control" 
+                            id="expectedOutput" 
+                            rows="4" 
+                            placeholder='Example: "R","ui","ButtonHandler","clickElement","1","#logout-btn"'
+                            required></textarea>
+                        <div class="form-text">Provide the correct automation script (CSV format) that should be generated for the input above.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="formatType" class="form-label">Output Format:</label>
+                        <select class="form-select" id="formatType">
+                            <option value="csv">CSV Format</option>
+                            <option value="text">Text Format</option>
+                        </select>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <button type="submit" class="btn btn-success" id="trainBtn">
+                            <span class="spinner-border spinner-border-sm d-none" id="trainSpinner"></span>
+                            🎯 Train Agent
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="loadTrainingExample()">
+                            📋 Load Example
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Training Status -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">📊 Training Stats</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <strong>Training Examples:</strong> <span id="exampleCount">0</span>
+                </div>
+                <div class="mb-2">
+                    <strong>Vector Database:</strong> <span class="badge bg-success">Ready</span>
+                </div>
+                <div class="mb-2">
+                    <strong>Last Training:</strong> <span id="lastTraining">Never</span>
+                </div>
+                <div class="mt-3">
+                    <button class="btn btn-sm btn-outline-info" onclick="refreshStats()">🔄 Refresh</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0">💡 Training Tips</h6>
+            </div>
+            <div class="card-body">
+                <ul class="small mb-0">
+                    <li>Be specific and clear in your descriptions</li>
+                    <li>Provide accurate CSV format examples</li>
+                    <li>Use consistent terminology</li>
+                    <li>Include edge cases and variations</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Training Examples -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">📋 Recent Training Examples</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="loadTrainingHistory()">🔄 Refresh</button>
+            </div>
+            <div class="card-body">
+                <div id="trainingHistory">
+                    <div class="text-muted text-center py-4">
+                        <em>No training examples yet. Add your first example above!</em>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Example Training Inputs -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">🎯 Common Training Examples</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">🔐 Authentication</h6>
+                                <p class="card-text small">
+                                    <strong>Input:</strong> "Logout from the application"<br>
+                                    <strong>CSV:</strong> "R","ui","ButtonHandler","clickElement","1","#logout-btn"
+                                </p>
+                                <button class="btn btn-sm btn-outline-primary" onclick="loadTrainingExampleData('Logout from the application', '&quot;R&quot;,&quot;ui&quot;,&quot;ButtonHandler&quot;,&quot;clickElement&quot;,&quot;1&quot;,&quot;#logout-btn&quot;')">Use This</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">📝 Form Interaction</h6>
+                                <p class="card-text small">
+                                    <strong>Input:</strong> "Click the submit button"<br>
+                                    <strong>CSV:</strong> "R","ui","ButtonHandler","clickElement","1","#submit-btn"
+                                </p>
+                                <button class="btn btn-sm btn-outline-primary" onclick="loadTrainingExampleData('Click the submit button', '&quot;R&quot;,&quot;ui&quot;,&quot;ButtonHandler&quot;,&quot;clickElement&quot;,&quot;1&quot;,&quot;#submit-btn&quot;')">Use This</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('trainingForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        trainAgent();
+    });
+
+    function trainAgent() {
+        const inputText = document.getElementById('trainingInput').value.trim();
+        const expectedOutput = document.getElementById('expectedOutput').value.trim();
+        const formatType = document.getElementById('formatType').value;
+        
+        if (!inputText || !expectedOutput) {
+            showToast('Please fill in both input and expected output', 'error');
+            return;
+        }
+
+        const trainBtn = document.getElementById('trainBtn');
+        const trainSpinner = document.getElementById('trainSpinner');
+        
+        // Show loading state
+        trainBtn.disabled = true;
+        trainSpinner.classList.remove('d-none');
+        
+        fetch('/api/train', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ 
+                input: inputText,
+                expected_output: expectedOutput,
+                format: formatType
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, 'error');
+                return;
+            }
+            
+            showToast(data.message, 'success');
+            
+            // Clear form
+            document.getElementById('trainingInput').value = '';
+            document.getElementById('expectedOutput').value = '';
+            
+            // Update stats
+            const currentCount = parseInt(document.getElementById('exampleCount').textContent);
+            document.getElementById('exampleCount').textContent = currentCount + 1;
+            document.getElementById('lastTraining').textContent = new Date().toLocaleTimeString();
+            
+            // Add to history
+            addToTrainingHistory(inputText, expectedOutput, formatType);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Failed to train agent', 'error');
+        })
+        .finally(() => {
+            // Hide loading state
+            trainBtn.disabled = false;
+            trainSpinner.classList.add('d-none');
+        });
+    }
+
+    function loadTrainingExample() {
+        document.getElementById('trainingInput').value = 'Navigate to the settings page';
+        document.getElementById('expectedOutput').value = '"R","navigation","PageHandler","navigateToUrl","1","/settings"';
+        showToast('Training example loaded!', 'info');
+    }
+
+    function loadTrainingExampleData(input, output) {
+        document.getElementById('trainingInput').value = input;
+        document.getElementById('expectedOutput').value = output;
+        showToast('Training example loaded!', 'info');
+        document.getElementById('trainingInput').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function addToTrainingHistory(input, output, format) {
+        const historyContainer = document.getElementById('trainingHistory');
+        
+        // If this is the first example, clear the "no examples" message
+        if (historyContainer.querySelector('.text-muted')) {
+            historyContainer.innerHTML = '';
+        }
+        
+        const historyItem = document.createElement('div');
+        historyItem.className = 'border rounded p-3 mb-2';
+        historyItem.innerHTML = `
+            <div class="row">
+                <div class="col-md-6">
+                    <strong>Input:</strong><br>
+                    <small class="text-muted">${input}</small>
+                </div>
+                <div class="col-md-5">
+                    <strong>Expected Output (${format.toUpperCase()}):</strong><br>
+                    <small class="text-muted font-monospace">${output}</small>
+                </div>
+                <div class="col-md-1 text-end">
+                    <small class="text-muted">${new Date().toLocaleTimeString()}</small>
+                </div>
+            </div>
+        `;
+        
+        historyContainer.insertBefore(historyItem, historyContainer.firstChild);
+        
+        // Keep only the last 5 examples
+        while (historyContainer.children.length > 5) {
+            historyContainer.removeChild(historyContainer.lastChild);
+        }
+    }
+
+    function refreshStats() {
+        showToast('Stats refreshed!', 'info');
+    }
+
+    function loadTrainingHistory() {
+        showToast('Training history refreshed!', 'info');
+    }
+</script>
+{% endblock %}

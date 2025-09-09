@@ -247,6 +247,48 @@ def task_info(ctx, task_name: str):
 
 
 @cli.command()
+@click.option("--host", default="localhost", help="Host to bind the web server")
+@click.option("--port", default=8080, type=int, help="Port to bind the web server")
+@click.option("--debug", is_flag=True, help="Run in debug mode")
+@click.pass_context
+def web_ui(ctx, host: str, port: int, debug: bool):
+    """
+    Start the web UI server.
+    """
+    config = ctx.obj["config"]
+    
+    try:
+        from automation_script_agent.web import create_app
+        
+        app = create_app(config)
+        
+        click.echo(f"🚀 Starting Web UI Server...")
+        click.echo(f"   Host: {host}")
+        click.echo(f"   Port: {port}")
+        click.echo(f"   Environment: {config.environment}")
+        click.echo(f"   Debug Mode: {debug or config.debug}")
+        click.echo()
+        click.echo(f"🌐 Web UI available at: http://{host}:{port}")
+        click.echo(f"📊 API Health Check: http://{host}:{port}/api/health")
+        click.echo()
+        click.echo("Press Ctrl+C to stop the server")
+        
+        app.run(
+            host=host,
+            port=port,
+            debug=debug or config.debug,
+            use_reloader=False
+        )
+        
+    except ImportError:
+        click.echo("Error: Web UI dependencies not installed. Run: pip install flask flask-cors", err=True)
+        sys.exit(1)
+    except Exception as e:
+        click.echo(f"Error starting web server: {e}", err=True)
+        sys.exit(1)
+
+
+@cli.command()
 @click.argument("output_path", type=click.Path(path_type=Path))
 @click.option(
     "--environment",

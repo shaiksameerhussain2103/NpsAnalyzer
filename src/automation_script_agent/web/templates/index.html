@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Script Generation - Automation Script Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">🎯 Generate Automation Scripts</h1>
+        <p class="lead">Convert plain English descriptions into structured automation scripts in both text and CSV formats.</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Input Section -->
+    <div class="col-md-12 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">📝 Input Plain English Description</h5>
+            </div>
+            <div class="card-body">
+                <form id="generateForm">
+                    <div class="mb-3">
+                        <label for="inputText" class="form-label">Describe the automation workflow:</label>
+                        <textarea 
+                            class="form-control" 
+                            id="inputText" 
+                            rows="4" 
+                            placeholder="Example: Login to the application with admin credentials, navigate to the dashboard, and verify the user is logged in successfully"
+                            required></textarea>
+                        <div class="form-text">
+                            Describe what you want the automation to do in simple, clear English. 
+                            Be specific about actions, elements, and expected outcomes.
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <button type="submit" class="btn btn-primary" id="generateBtn">
+                            <span class="spinner-border spinner-border-sm d-none" id="loadingSpinner"></span>
+                            🚀 Generate Script
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="loadExample()">
+                            📋 Load Example
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Output Section -->
+<div class="row" id="outputSection" style="display: none;">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">📄 Text Format (Human Readable)</h5>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyToClipboard('textOutput')">
+                    📋 Copy
+                </button>
+            </div>
+            <div class="card-body">
+                <pre id="textOutput" class="output-area bg-light p-3 rounded"></pre>
+                <div class="mt-2">
+                    <button type="button" class="btn btn-sm btn-success" onclick="downloadOutput('text')">
+                        💾 Download .txt
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">📊 CSV Format (Executable)</h5>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyToClipboard('csvOutput')">
+                    📋 Copy
+                </button>
+            </div>
+            <div class="card-body">
+                <pre id="csvOutput" class="output-area bg-light p-3 rounded"></pre>
+                <div class="mt-2">
+                    <button type="button" class="btn btn-sm btn-success" onclick="downloadOutput('csv')">
+                        💾 Download .csv
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Validation Status -->
+<div class="row" id="validationSection" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">✅ Validation Status</h6>
+            </div>
+            <div class="card-body">
+                <div id="validationStatus"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Example Scripts Section -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">💡 Example Automation Workflows</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">🔐 Authentication</h6>
+                                <p class="card-text small">"Login to the application with username 'admin' and password 'secret123', then navigate to the dashboard"</p>
+                                <button class="btn btn-sm btn-outline-primary" onclick="loadExampleText(this.previousElementSibling.textContent)">Use This</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">📝 Form Automation</h6>
+                                <p class="card-text small">"Fill out the contact form with name 'John Doe', email 'john@example.com', and submit the form"</p>
+                                <button class="btn btn-sm btn-outline-primary" onclick="loadExampleText(this.previousElementSibling.textContent)">Use This</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">🔍 Data Validation</h6>
+                                <p class="card-text small">"Open the reports page, verify the data table contains at least 5 rows, and check the total amount"</p>
+                                <button class="btn btn-sm btn-outline-primary" onclick="loadExampleText(this.previousElementSibling.textContent)">Use This</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let lastGeneratedText = '';
+    let lastGeneratedCsv = '';
+
+    document.getElementById('generateForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        generateScript();
+    });
+
+    function generateScript() {
+        const inputText = document.getElementById('inputText').value.trim();
+        
+        if (!inputText) {
+            showToast('Please enter a description', 'error');
+            return;
+        }
+
+        const generateBtn = document.getElementById('generateBtn');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        
+        // Show loading state
+        generateBtn.disabled = true;
+        loadingSpinner.classList.remove('d-none');
+        
+        fetch('/api/generate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ input: inputText })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                showToast(data.error, 'error');
+                return;
+            }
+            
+            // Store generated content
+            lastGeneratedText = data.text_format;
+            lastGeneratedCsv = data.csv_format;
+            
+            // Display results
+            document.getElementById('textOutput').textContent = data.text_format;
+            document.getElementById('csvOutput').textContent = data.csv_format;
+            
+            // Show output sections
+            document.getElementById('outputSection').style.display = 'block';
+            document.getElementById('validationSection').style.display = 'block';
+            
+            // Update validation status
+            const validationHtml = `
+                <div class="alert alert-${data.validation_status === 'valid' ? 'success' : 'warning'}" role="alert">
+                    <strong>Status:</strong> ${data.validation_status} 
+                    <br><small>${data.message}</small>
+                </div>
+            `;
+            document.getElementById('validationStatus').innerHTML = validationHtml;
+            
+            showToast('Script generated successfully!', 'success');
+            
+            // Scroll to results
+            document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth' });
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Failed to generate script', 'error');
+        })
+        .finally(() => {
+            // Hide loading state
+            generateBtn.disabled = false;
+            loadingSpinner.classList.add('d-none');
+        });
+    }
+
+    function loadExample() {
+        const exampleText = "Login to the application with admin credentials, navigate to the dashboard, verify successful login, then logout";
+        document.getElementById('inputText').value = exampleText;
+        showToast('Example loaded!', 'info');
+    }
+
+    function loadExampleText(text) {
+        document.getElementById('inputText').value = text.replace(/"/g, '');
+        showToast('Example loaded!', 'info');
+        document.getElementById('inputText').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function downloadOutput(format) {
+        let content, filename, mimeType;
+        
+        if (format === 'text') {
+            content = lastGeneratedText;
+            filename = 'automation_script.txt';
+            mimeType = 'text/plain';
+        } else {
+            content = lastGeneratedCsv;
+            filename = 'automation_script.csv';
+            mimeType = 'text/csv';
+        }
+        
+        if (!content) {
+            showToast('No content to download', 'error');
+            return;
+        }
+        
+        const blob = new Blob([content], { type: mimeType });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        showToast(`Downloaded ${filename}`, 'success');
+    }
+</script>
+{% endblock %}

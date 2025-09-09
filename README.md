@@ -55,7 +55,93 @@ The Automation Script Agent bridges the gap between natural language description
 - **Code Quality**: Pre-commit hooks, linting, and formatting
 - **Production Ready**: Docker support, health checks, and monitoring
 
-## 📋 Requirements
+## �️ Tech Stack
+
+### Core Architecture
+
+- **Python 3.9+** - Modern language with type safety and async support
+- **Flask** - Lightweight web framework for the interactive UI
+- **Pydantic** - Data validation and configuration management
+- **Click** - Rich command-line interface framework
+
+### AI/ML Components
+
+- **ChromaDB** - Vector database for semantic search and training
+- **Sentence Transformers** - Text embeddings for natural language understanding
+- **NumPy & Scikit-learn** - Machine learning and numerical computing
+
+### Frontend & UI
+
+- **Bootstrap 5** - Responsive web interface design
+- **Jinja2** - Template engine for dynamic HTML
+- **Highlight.js** - Syntax highlighting for code display
+
+### Development Tools
+
+- **pytest** - Testing framework with coverage
+- **Black, isort, Flake8** - Code formatting and linting
+- **mypy** - Static type checking
+- **Docker** - Containerization and deployment
+
+### 🔧 Development & Code Quality
+
+- **Testing Framework**:
+  - **pytest 7.0+**: Main testing framework with fixtures and parametrization
+  - **pytest-cov 4.0+**: Code coverage reporting and analysis
+  - **pytest-mock 3.10+**: Mocking utilities for isolated testing
+- **Code Quality Tools**:
+  - **Black 23.0+**: Automatic code formatting for consistent Python style
+  - **isort 5.12+**: Import sorting and organization
+  - **Flake8 6.0+**: Linting and static code analysis for code quality
+  - **mypy 1.0+**: Static type checking for enhanced reliability
+  - **pre-commit 3.0+**: Git hooks for automated code quality enforcement
+
+### 🚀 Infrastructure & Deployment
+
+- **Containerization**:
+  - **Docker**: Container platform for consistent deployment
+  - **Docker Compose**: Multi-container orchestration for development/production
+- **Package Management**:
+  - **setuptools 61.0+**: Python package building and distribution
+  - **pip**: Dependency management and package installation
+- **Environment Management**:
+  - **Python-dotenv 1.0+**: Environment variable loading and management
+  - **Virtual environments**: Isolated Python environments for development
+
+### 🛠️ Utilities & Supporting Libraries
+
+- **User Interface Enhancement**:
+  - **Rich 13.0+**: Enhanced terminal output with colors, tables, progress bars
+  - Improved CLI user experience with formatted output
+- **External Communications**:
+  - **Requests 2.31+**: HTTP client for external API communications
+  - RESTful API consumption and web service integration
+- **System Integration**:
+  - **Logging**: Built-in Python logging with structured output
+  - Multiple log handlers and configurable log levels
+  - File and console logging with rotation support
+
+### 📊 Tech Stack by Purpose
+
+| **Purpose** | **Technologies Used** | **Why Chosen** |
+|-------------|----------------------|----------------|
+| **Agent Core** | Python 3.9+, Pydantic, Click, PyYAML | Type safety, modern Python features, rich CLI experience |
+| **Web Interface** | Flask, Flask-CORS, Jinja2, Bootstrap, Highlight.js | Lightweight, responsive UI with syntax highlighting |
+| **AI/ML Training** | ChromaDB, Sentence Transformers, NumPy, Scikit-learn | Semantic search, vector embeddings, local deployment |
+| **Code Quality** | pytest, Black, isort, Flake8, mypy, pre-commit | Comprehensive testing, formatting, type checking |
+| **Deployment** | Docker, Docker Compose, setuptools | Containerization, consistent environments |
+| **User Experience** | Rich, Requests, Logging | Enhanced terminal output, HTTP communication |
+
+### 🏗️ Architecture Decisions
+
+- **Flask over FastAPI**: Chosen for simplicity and mature ecosystem for web UI requirements
+- **ChromaDB over Pinecone**: Open-source vector database for local deployment and data privacy
+- **Click over argparse**: Rich CLI experience with automatic help generation and validation
+- **Pydantic for Configuration**: Type-safe configuration management with validation
+- **Bootstrap for UI**: Rapid development of responsive web interface without custom CSS
+- **Docker for Deployment**: Consistent deployment across development, testing, and production environments
+
+## �📋 Requirements
 
 - Python 3.9 or higher
 - pip or pipenv for dependency management
