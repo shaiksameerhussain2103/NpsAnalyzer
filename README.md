@@ -280,12 +280,29 @@ The automation agent requires access to your Java automation functions directory
    automation-agent web-ui --auto-src C:\projects\automation\auto_src --port 8080
    ```
 
-2. **Web UI Settings Panel**:
+2. **Web UI Settings Panel with Windows File Browser**:
    - Navigate to the "Settings" tab in the web interface
-   - Enter your auto_src directory path in the "Java Source Path" field
-   - Click "Browse" to select directory (if file system access is enabled)
-   - Click "Validate Path" to verify directory structure
-   - Save configuration for persistent storage
+   - **Option 1: Manual Path Entry**:
+     - Enter your auto_src directory path in the "Java Source Path" field
+     - Examples: `C:\projects\automation\auto_src` or `D:\workspace\my-project\auto_src`
+   - **Option 2: Windows Browse Functionality**:
+     - Click "Browse Folder" button to open Windows file explorer
+     - Navigate through your file system using familiar Windows interface
+     - Select the directory containing your Java automation functions
+     - The selected path will automatically populate the "Java Source Path" field
+   - **Path Validation**:
+     - Click "Validate Path" to verify directory structure and scan for Java files
+     - Real-time feedback shows discovered packages and methods
+   - **Save Configuration**:
+     - Click "Save Settings" for persistent storage across sessions
+     - Configuration is saved locally in browser storage and optionally to config file
+
+   **Windows Browse Features:**
+   - 📁 **Native File Explorer**: Uses Windows system file dialog
+   - 🔍 **Quick Access**: Access recent folders, desktop, documents
+   - 🗂️ **Network Drives**: Browse mapped network drives and UNC paths
+   - ⌨️ **Keyboard Shortcuts**: Standard Windows navigation (Ctrl+C, Ctrl+V for paths)
+   - 📋 **Path Copy/Paste**: Copy paths from Windows Explorer and paste into path field
 
 3. **Configuration File**:
    ```yaml
@@ -307,6 +324,36 @@ The automation agent requires access to your Java automation functions directory
 - 🟡 **Warning**: Path configured but some validation issues
 - 🔴 **Disconnected**: No auto_src path configured or invalid path
 
+**Windows-Specific Path Configuration:**
+
+The web UI provides enhanced Windows integration for easy auto_src path selection:
+
+1. **Native File Dialog Integration**:
+   ```
+   Settings → Java Source Path → "Browse Folder" → Windows File Explorer
+   - Supports all Windows path formats (C:\, D:\, \\server\share)
+   - Integrated with Windows Quick Access for recent folders
+   - Supports long file names and Unicode characters
+   ```
+
+2. **Windows Path Formats Supported**:
+   - **Local Drives**: `C:\Projects\automation\auto_src`
+   - **Network UNC Paths**: `\\server\shared\automation\auto_src`
+   - **Mapped Drives**: `Z:\automation\auto_src`
+   - **Relative Paths**: `.\auto_src` or `..\shared\auto_src`
+
+3. **Windows Explorer Integration**:
+   - **Drag & Drop**: Drag folders directly from Windows Explorer
+   - **Copy/Paste Paths**: Right-click folder → "Copy as path" → Paste in UI
+   - **Send To**: Add "Send to Automation Agent" in Windows context menu
+   - **Recent Items**: Access Windows Jump Lists for recently used folders
+
+4. **Windows-Specific Features**:
+   - **File Association**: Associate .java files with validation scanning
+   - **Context Menu**: Right-click auto_src folders for quick configuration
+   - **System Integration**: Windows notifications for validation status
+   - **Shortcut Support**: Create desktop shortcuts for common auto_src paths
+
 #### Training the Agent
 1. **Access Training Interface**:
    - Navigate to the "Training" section in the web UI
@@ -314,6 +361,47 @@ The automation agent requires access to your Java automation functions directory
    - Provide the expected automation script (text or CSV format)
    - Click "Train Agent" to add the example to vector database
    - View training history and examples
+
+#### Windows Path Configuration Troubleshooting
+
+**Common Windows Path Issues and Solutions:**
+
+1. **Permission Issues**:
+   ```
+   ❌ Error: "Access denied to auto_src directory"
+   ✅ Solution: 
+   - Run browser as Administrator, or
+   - Move auto_src to user directory (C:\Users\%USERNAME%\Documents\)
+   - Check folder permissions: Right-click → Properties → Security
+   ```
+
+2. **Long Path Support**:
+   ```
+   ❌ Error: "Path too long" (>260 characters)
+   ✅ Solution:
+   - Enable long path support: gpedit.msc → Computer Configuration → 
+     Administrative Templates → System → Filesystem → Enable Win32 long paths
+   - Use shorter folder names or move auto_src closer to drive root
+   ```
+
+3. **Network Drive Issues**:
+   ```
+   ❌ Error: "Cannot access network path \\server\share\auto_src"
+   ✅ Solution:
+   - Verify network connectivity: ping server
+   - Map network drive: net use Z: \\server\share
+   - Use mapped drive path: Z:\auto_src
+   - Check VPN connection if accessing remote servers
+   ```
+
+4. **Special Characters in Paths**:
+   ```
+   ❌ Error: "Invalid characters in path"
+   ✅ Solution:
+   - Avoid: < > : " | ? * characters in folder names
+   - Use underscore instead of spaces: auto_src instead of "auto src"
+   - Ensure Unicode support for international characters
+   ```
 
 ### 2. Command Line Interface
 
@@ -361,11 +449,26 @@ automation-agent convert --input "Initialize Chrome browser, login with admin cr
 - **Copy to Clipboard**: Quick copy functionality for both formats
 
 #### Settings & Configuration Interface
-- **auto_src Path Configuration**: Browse and select Java automation functions directory
-- **Path Validation**: Real-time verification of directory structure and Java classes
-- **Method Discovery**: Automatic scanning and indexing of available automation methods
-- **Validation Settings**: Configure strict/lenient validation modes
-- **Export/Import Settings**: Save and load configuration for different projects
+- **auto_src Path Configuration**:
+  - **Manual Path Input**: Text field for direct path entry with auto-completion
+  - **Windows File Browser Integration**: Native Windows folder selection dialog
+  - **Recent Paths**: Dropdown with recently used auto_src directories
+  - **Path Validation Button**: Real-time verification with detailed feedback
+- **File Browser Features**:
+  - **Native Windows Dialog**: Uses system file picker for familiar experience
+  - **Network Drive Support**: Browse UNC paths and mapped drives
+  - **Path History**: Remembers last 10 selected directories
+  - **Quick Access Integration**: Access Windows Quick Access folders
+  - **Drag & Drop Support**: Drag folders from Windows Explorer into path field
+- **Validation & Discovery**:
+  - **Real-time Scanning**: Automatic detection of Java packages and classes
+  - **Method Indexing**: Comprehensive cataloging of available automation methods
+  - **Dependency Analysis**: Shows package dependencies and inheritance
+  - **Validation Settings**: Configure strict/lenient validation modes
+- **Configuration Management**:
+  - **Auto-Save**: Automatically saves valid configurations
+  - **Export/Import Settings**: Save and load configuration for different projects
+  - **Environment Profiles**: Switch between development/testing/production paths
 
 #### Training Interface
 - **Training Input**: Enter plain English for training examples
@@ -376,14 +479,30 @@ automation-agent convert --input "Initialize Chrome browser, login with admin cr
 
 #### Example Web UI Workflow
 
+#### Example Web UI Workflow
+
 1. **Setup auto_src Path**:
    ```
-   # Start web UI with auto_src path
+   # Method 1: Command Line
    automation-agent web-ui --auto-src ./my_project/auto_src --port 8080
    
-   # Or configure via UI Settings:
-   Settings → Java Source Path → Browse → Select auto_src directory → Validate
-   Status: 🟢 Connected - 156 automation methods discovered
+   # Method 2: UI Configuration with Windows Browse
+   1. Navigate to http://localhost:8080
+   2. Go to Settings tab
+   3. Click "Browse Folder" button
+   4. Windows File Explorer opens
+   5. Navigate to: C:\Projects\MyAutomation\auto_src
+   6. Select folder and click "Select Folder"
+   7. Path auto-populates: C:\Projects\MyAutomation\auto_src
+   8. Click "Validate Path"
+   9. Result: 🟢 Connected - 156 automation methods discovered
+   10. Click "Save Settings"
+   
+   # Method 3: Drag & Drop
+   1. Open Windows Explorer
+   2. Navigate to your auto_src folder
+   3. Drag the folder into the "Java Source Path" field
+   4. Path automatically populated and validated
    ```
 
 2. **Generate Script**:

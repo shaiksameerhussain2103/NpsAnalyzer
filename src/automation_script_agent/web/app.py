@@ -274,6 +274,78 @@ def create_app(config=None):
             
         except Exception as e:
             return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/browse-folder', methods=['POST'])
+    def browse_folder():
+        """API endpoint to open Windows folder browser dialog."""
+        try:
+            import subprocess
+            import json
+            
+            # PowerShell command to open folder browser dialog
+            ps_command = [
+                'powershell', '-Command',
+                '''
+                Add-Type -AssemblyName System.Windows.Forms;
+                $folderBrowser = New-Object System.Windows.Forms.FolderBrowserDialog;
+                $folderBrowser.Description = "Select auto_src directory containing Java automation functions";
+                $folderBrowser.ShowNewFolderButton = $false;
+                $folderBrowser.SelectedPath = [Environment]::GetFolderPath("MyDocuments");
+                $result = $folderBrowser.ShowDialog();
+                if ($result -eq [System.Windows.Forms.DialogResult]::OK) {
+                    Write-Output $folderBrowser.SelectedPath
+                } else {
+                    Write-Output "CANCELLED"
+                }
+                '''
+            ]
+            
+            try:
+                # Execute PowerShell command
+                result = subprocess.run(
+                    ps_command,
+                    capture_output=True,
+                    text=True,
+                    timeout=120,  # 2 minute timeout
+                    shell=False
+                )
+                
+                if result.returncode == 0:
+                    selected_path = result.stdout.strip()
+                    if selected_path and selected_path != "CANCELLED":
+                        return jsonify({
+                            'status': 'success',
+                            'selected_path': selected_path,
+                            'message': 'Folder selected successfully'
+                        })
+                    else:
+                        return jsonify({
+                            'status': 'cancelled',
+                            'message': 'Folder selection cancelled by user'
+                        })
+                else:
+                    error_msg = result.stderr.strip() if result.stderr else 'Unknown PowerShell error'
+                    return jsonify({
+                        'status': 'error',
+                        'message': f'PowerShell error: {error_msg}'
+                    }), 500
+                    
+            except subprocess.TimeoutExpired:
+                return jsonify({
+                    'status': 'timeout',
+                    'message': 'Folder selection timed out after 2 minutes'
+                }), 408
+            except FileNotFoundError:
+                return jsonify({
+                    'status': 'error',
+                    'message': 'PowerShell not found. This feature requires Windows with PowerShell.'
+                }), 501
+                
+        except Exception as e:
+            return jsonify({
+                'status': 'error',
+                'message': f'Error opening folder browser: {str(e)}'
+            }), 500
     
     @app.route('/api/health')
     def health_check():
