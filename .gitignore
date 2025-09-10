@@ -129,11 +129,14 @@ dmypy.json
 .pyre/
 
 # IDEs
-.vscode/
 .idea/
 *.swp
 *.swo
 *~
+
+# Keep .vscode/ for project settings but ignore some generated files
+.vscode/launch.json
+.vscode/tasks.json
 
 # OS generated files
 .DS_Store
@@ -149,3 +152,26 @@ config/secrets.yaml
 logs/
 temp/
 .pytest_cache/
+
+# Java related files (this is a Python project with mock Java files for testing)
+*.class
+*.jar
+*.war
+*.ear
+.metadata/
+.settings/
+.classpath
+bin/
+target/
+.gradle/
+build/
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# VS Code Java extension files  
+.factorypath
+.vscode/launch.json
+.vscode/tasks.json

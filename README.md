@@ -18,6 +18,8 @@ The Automation Script Agent bridges the gap between natural language description
 - **Hierarchical Test Organization**: Support nested execution of automation scripts for complex workflows
 - **Standardized Format**: Generate consistent, executable automation scripts that can be processed by automation engines
 
+---
+
 ## 🚀 Features
 
 ### Core Functionality
@@ -55,96 +57,153 @@ The Automation Script Agent bridges the gap between natural language description
 - **Code Quality**: Pre-commit hooks, linting, and formatting
 - **Production Ready**: Docker support, health checks, and monitoring
 
-## �️ Tech Stack
+---
 
-### Core Architecture
+## 🔄 Automation Script Generation Workflow
 
-- **Python 3.9+** - Modern language with type safety and async support
-- **Flask** - Lightweight web framework for the interactive UI
-- **Pydantic** - Data validation and configuration management
-- **Click** - Rich command-line interface framework
+The automation agent follows a systematic 4-step intelligent workflow that leverages both trained data and auto_src validation to convert plain English input into validated automation scripts:
 
-### AI/ML Components
+### Step 1: 🔧 Configure auto_src Path
+- **Purpose**: Establish connection to Java automation functions repository
+- **Process**:
+  - Agent locates and validates the auto_src directory containing Java automation functions
+  - Scans directory structure to discover available packages, classes, and methods
+  - Builds internal index of automation functions with method signatures and parameters
+  - Verifies directory accessibility and proper Java source structure
+  - Creates searchable catalog of all available automation methods
+- **Output**: Validated auto_src configuration with comprehensive method discovery index
 
-- **ChromaDB** - Vector database for semantic search and training
-- **Sentence Transformers** - Text embeddings for natural language understanding
-- **NumPy & Scikit-learn** - Machine learning and numerical computing
+### Step 2: 🔍 Semantic Search in Vector Database
+- **Purpose**: Leverage trained data to find similar automation scripts
+- **Process**:
+  - **Vector Embedding**: Convert user's plain English input into vector embedding
+  - **Similarity Search**: Query ChromaDB vector database for semantically similar inputs
+  - **Threshold Filtering**: Apply similarity threshold (default: 0.8) to find relevant matches
+  - **Training Data Retrieval**: Extract corresponding automation scripts from matched examples
+  - **Confidence Assessment**: Evaluate confidence score of semantic matches
+- **Decision Branch**:
+  - **✅ If High-Confidence Match Found**: Proceed to Step 3A (Use Trained Script)
+  - **❌ If No Match Found**: Proceed to Step 3B (Generate from auto_src)
 
-### Frontend & UI
+### Step 3A: 📋 Generate Script from Trained Data (High Confidence Path)
+- **Purpose**: Use learned patterns from training data for script generation
+- **Process**:
+  - **Template Adaptation**: Adapt found automation script template to current input
+  - **Parameter Substitution**: Replace template parameters with context-specific values
+  - **Validation Check**: Verify adapted script against current auto_src index
+  - **Confidence Verification**: Ensure generated script maintains logical consistency
+- **Output**: Automation script based on learned patterns
+- **Next**: Proceed to Step 4 (Final Validation)
 
-- **Bootstrap 5** - Responsive web interface design
-- **Jinja2** - Template engine for dynamic HTML
-- **Highlight.js** - Syntax highlighting for code display
+### Step 3B: 🧠 Generate Script from auto_src Analysis (Discovery Path)
+- **Purpose**: Create new automation script by analyzing auto_src contents and user intent
+- **Process**:
+  - **Natural Language Processing**: Parse user input to identify automation actions
+  - **Intent Recognition**: Understand context and sequence of required actions
+  - **auto_src Method Mapping**: 
+    - Map actions to available packages, classes, and methods in auto_src
+    - Use semantic matching against method names and class purposes
+    - Apply naming convention patterns (ButtonHandler, TextInputHandler, etc.)
+    - Consider method signatures and parameter requirements
+  - **Entry Generation**: Create CSV entries with proper format:
+    - Entry type determination (`R`, `H`, `C`)
+    - Package path selection from auto_src structure
+    - Class name matching from discovered classes
+    - Method name selection from available methods
+    - Parameter count validation against method signatures
+  - **Logical Validation**: Ensure entries are semantically correct and meet user expectations
+  - **Iterative Refinement**: Re-think and regenerate entries until they are valid:
+    - ❌ **Invalid Entry**: Analyze failure reason (missing class, wrong method, parameter mismatch)
+    - 🔄 **Re-generation**: Apply alternative patterns, fuzzy matching, or similar methods
+    - ✅ **Valid Entry**: Confirmed against auto_src structure and logical consistency
+- **Output**: Newly generated automation script entries validated against auto_src
 
-### Development Tools
+### Step 4: 🎯 Final Validation and Output Generation
+- **Purpose**: Produce final validated automation script with comprehensive validation
+- **Process**:
+  - **Cross-Validation**: Final check of all entries against auto_src repository
+  - **Logical Consistency**: Verify script flow and action sequences make sense
+  - **Completeness Check**: Ensure all user requirements are addressed
+  - **Quality Assurance**: Validate parameter types, counts, and semantic correctness
+  - **Dual Format Generation**: 
+    - **CSV Format**: Executable automation script for automation engines
+    - **Text Format**: Human-readable step-by-step instructions
+  - **Metadata Addition**: Include validation status, confidence scores, and source information
+- **Output**: 
+  - ✅ **Validated CSV Script**: Ready for execution
+  - 📄 **Human-Readable Format**: Clear step-by-step instructions
+  - 📊 **Validation Report**: Confidence scores, source (trained vs. generated), and validation status
 
-- **pytest** - Testing framework with coverage
-- **Black, isort, Flake8** - Code formatting and linting
-- **mypy** - Static type checking
-- **Docker** - Containerization and deployment
+### 🔍 Example Workflow Execution
 
-### 🔧 Development & Code Quality
+```
+Input: "Login to admin panel and navigate to dashboard"
 
-- **Testing Framework**:
-  - **pytest 7.0+**: Main testing framework with fixtures and parametrization
-  - **pytest-cov 4.0+**: Code coverage reporting and analysis
-  - **pytest-mock 3.10+**: Mocking utilities for isolated testing
-- **Code Quality Tools**:
-  - **Black 23.0+**: Automatic code formatting for consistent Python style
-  - **isort 5.12+**: Import sorting and organization
-  - **Flake8 6.0+**: Linting and static code analysis for code quality
-  - **mypy 1.0+**: Static type checking for enhanced reliability
-  - **pre-commit 3.0+**: Git hooks for automated code quality enforcement
+Step 1: auto_src configured → 156 methods discovered in repository
 
-### 🚀 Infrastructure & Deployment
+Step 2: Semantic search → Query vector DB for similar "login" + "navigate" patterns
+  Result: 🔍 Found match (85% confidence): "Admin login and dashboard navigation"
+  
+Step 3A: Use trained pattern → 
+  Template: "R","auth","LoginHandler","authenticateAdmin","2","{user}","{pass}"
+           "R","nav","DashboardHandler","navigateToDashboard","0"
+  Adapted: "R","auth","LoginHandler","authenticateAdmin","2","admin","password"
+           "R","nav","DashboardHandler","navigateToDashboard","0"
 
-- **Containerization**:
-  - **Docker**: Container platform for consistent deployment
-  - **Docker Compose**: Multi-container orchestration for development/production
-- **Package Management**:
-  - **setuptools 61.0+**: Python package building and distribution
-  - **pip**: Dependency management and package installation
-- **Environment Management**:
-  - **Python-dotenv 1.0+**: Environment variable loading and management
-  - **Virtual environments**: Isolated Python environments for development
+Step 4: Final validation → ✅ All entries validated against auto_src
+  Output: CSV + Text format generated with 95% confidence score
+```
 
-### 🛠️ Utilities & Supporting Libraries
+**Alternative Flow (No Semantic Match):**
+```
+Input: "Upload file and verify upload status"
 
-- **User Interface Enhancement**:
-  - **Rich 13.0+**: Enhanced terminal output with colors, tables, progress bars
-  - Improved CLI user experience with formatted output
-- **External Communications**:
-  - **Requests 2.31+**: HTTP client for external API communications
-  - RESTful API consumption and web service integration
-- **System Integration**:
-  - **Logging**: Built-in Python logging with structured output
-  - Multiple log handlers and configurable log levels
-  - File and console logging with rotation support
+Step 1: auto_src configured → 156 methods discovered
 
-### 📊 Tech Stack by Purpose
+Step 2: Semantic search → ❌ No high-confidence matches found (highest: 45%)
 
-| **Purpose** | **Technologies Used** | **Why Chosen** |
-|-------------|----------------------|----------------|
-| **Agent Core** | Python 3.9+, Pydantic, Click, PyYAML | Type safety, modern Python features, rich CLI experience |
-| **Web Interface** | Flask, Flask-CORS, Jinja2, Bootstrap, Highlight.js | Lightweight, responsive UI with syntax highlighting |
-| **AI/ML Training** | ChromaDB, Sentence Transformers, NumPy, Scikit-learn | Semantic search, vector embeddings, local deployment |
-| **Code Quality** | pytest, Black, isort, Flake8, mypy, pre-commit | Comprehensive testing, formatting, type checking |
-| **Deployment** | Docker, Docker Compose, setuptools | Containerization, consistent environments |
-| **User Experience** | Rich, Requests, Logging | Enhanced terminal output, HTTP communication |
+Step 3B: Generate from auto_src →
+  Analysis: "upload file" → FileHandler.uploadFile() + "verify status" → ValidationUtils.verifyUpload()
+  Generated: "R","file","FileHandler","uploadFile","2","{filepath}","{destination}"
+            "R","validation","ValidationUtils","verifyUpload","1","{filename}"
+  Validation: ✅ Both methods exist in auto_src with correct signatures
 
-### 🏗️ Architecture Decisions
+Step 4: Final output → CSV + Text format with auto_src validation confidence
+```
+- **Process**:
+  - **CSV Script Generation**: Combine all validated entries into complete CSV automation script
+  - **Text Format Generation**: Create human-readable step-by-step instructions
+  - **Validation Summary**: Provide validation status and confidence scores
+  - **Error Reporting**: Document any unresolved issues or manual review requirements
+  - **Metadata Addition**: Include generation timestamp, validation status, and auto_src reference
+- **Output**: 
+  - **CSV Format**: Executable automation script ready for automation engine
+  - **Text Format**: Human-readable automation steps
+  - **Validation Report**: Summary of validation results and any issues
 
-- **Flask over FastAPI**: Chosen for simplicity and mature ecosystem for web UI requirements
-- **ChromaDB over Pinecone**: Open-source vector database for local deployment and data privacy
-- **Click over argparse**: Rich CLI experience with automatic help generation and validation
-- **Pydantic for Configuration**: Type-safe configuration management with validation
-- **Bootstrap for UI**: Rapid development of responsive web interface without custom CSS
-- **Docker for Deployment**: Consistent deployment across development, testing, and production environments
+### 🔍 Example Process Flow
 
-## �📋 Requirements
+```
+Input: "Login to admin panel and navigate to dashboard"
+
+Step 1: auto_src configured → 156 methods discovered
+Step 2: Mapped to → 
+  - Action 1: "ui.LoginHandler.authenticateUser(2)" 
+  - Action 2: "navigation.PageHandler.navigateTo(1)"
+Step 3: Generated entries →
+  - "R","ui","LoginHandler","authenticateUser","2","admin","password"
+  - "R","navigation","PageHandler","navigateTo","1","dashboard"
+Step 4: Validation → ❌ LoginHandler.authenticateUser not found
+Step 5: Re-generated → "R","ui","AuthenticationHandler","login","2","admin","password"
+Step 6: Final output → ✅ Validated CSV + Text format generated
+```
+
+## 📋 Requirements
 
 - Python 3.9 or higher
 - pip or pipenv for dependency management
+
+---
 
 ## 🛠️ Installation
 
@@ -231,6 +290,8 @@ The Automation Script Agent bridges the gap between natural language description
 ```bash
 pip install automation-script-agent
 ```
+
+---
 
 ## 🚀 Usage
 
@@ -769,6 +830,8 @@ def generate_endpoint():
     }
 ```
 
+---
+
 ## 📁 Project Structure
 
 ```
@@ -781,23 +844,12 @@ automation-script-agent/
 │       │   ├── __init__.py
 │       │   ├── agent.py        # Main automation agent - converts English to CSV
 │       │   ├── config.py       # Configuration management
-│       │   ├── parser.py       # Natural language parser
-│       │   ├── csv_generator.py # CSV script generator
-│       │   ├── text_generator.py # Human-readable text generator
-│       │   ├── java_mapper.py  # Java function mapping
-│       │   ├── java_validator.py # Java implementation validation
-│       │   ├── source_analyzer.py # auto_src directory analysis
 │       │   └── exceptions.py   # Custom exceptions
 │       ├── training/
-│       │   ├── __init__.py
-│       │   ├── vector_trainer.py # Vector database training system
-│       │   ├── semantic_search.py # Semantic similarity search
-│       │   ├── embedding_utils.py # Text embedding utilities
-│       │   └── training_data.py # Training data management
+│       │   └── __init__.py     # Vector database training system
 │       ├── web/
 │       │   ├── __init__.py
 │       │   ├── app.py          # Web UI Flask application
-│       │   ├── routes.py       # API routes for UI
 │       │   ├── static/         # CSS, JS, and other static files
 │       │   │   ├── css/
 │       │   │   ├── js/
@@ -805,20 +857,17 @@ automation-script-agent/
 │       │   └── templates/      # HTML templates
 │       │       ├── index.html  # Main script generation page
 │       │       ├── training.html # Training interface page
+│       │       ├── settings.html # Settings configuration page
 │       │       └── base.html   # Base template
 │       ├── utils/
 │       │   ├── __init__.py
 │       │   ├── logging.py      # Logging utilities
-│       │   ├── nlp_utils.py    # Natural language processing utilities
-│       │   ├── java_utils.py   # Java source code parsing utilities
-│       │   ├── vector_utils.py # Vector database utilities
-│       │   └── helpers.py      # Helper functions
+│       │   ├── helpers.py      # Helper functions
+│       │   ├── java_validator.py # Java source code validation
+│       │   └── vector_db.py    # Vector database utilities
 │       └── services/
 │           ├── __init__.py
-│           ├── conversion.py   # English to CSV conversion service
-│           ├── validation.py   # CSV script validation
-│           ├── dual_format.py  # Dual format generation service
-│           └── source_verification.py # Java source code verification
+│           └── automation.py   # Core automation services
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py
@@ -835,10 +884,7 @@ automation-script-agent/
 │   │   └── test_web_routes.py   # Test web UI API routes
 │   └── integration/
 │       ├── test_cli.py
-│       ├── test_conversion.py   # Test end-to-end conversion
-│       ├── test_validation.py   # Test implementation validation
-│       ├── test_web_ui.py       # Test web UI functionality
-│       ├── test_training_flow.py # Test training workflow
+│       ├── test_vector_db.py    # Test vector database functionality
 │       └── test_samples/        # Sample input/output files
 │           ├── sample_input.txt
 │           ├── expected_output.csv
@@ -846,7 +892,7 @@ automation-script-agent/
 │           ├── training_examples.json
 │           └── mock_auto_src/   # Mock Java source files for testing
 │               ├── logic/
-│               │   └── LogicUtilities.java
+│               │   └── ValidationUtilities.java
 │               ├── ui/
 │               │   └── ButtonHandler.java
 │               └── script/
@@ -858,35 +904,34 @@ automation-script-agent/
 │   ├── action_patterns.json     # NLP patterns for action recognition
 │   ├── validation_rules.json    # Java implementation validation rules
 │   ├── vector_db_config.json    # Vector database configuration
-│   ├── web_ui_config.json       # Web UI settings and configurations
-│   └── .keep
+│   └── web_ui_config.json       # Web UI settings and configurations
 ├── data/
 │   ├── vector_db/              # Vector database storage
 │   │   ├── embeddings/
-│   │   └── training_data/
+│   │   ├── training_data/
+│   │   └── README.md
 │   └── training_examples/       # Training example storage
 │       ├── csv_examples/
-│       └── text_examples/
+│       ├── text_examples/
+│       └── sample_training.json
 ├── examples/
 │   ├── sample_workflows/        # Example plain English inputs
 │   │   ├── web_automation.txt
 │   │   ├── data_entry.txt
-│   │   ├── project_management.txt
 │   │   ├── test_orchestration.txt
 │   │   └── multi_script_workflow.txt
-│   ├── generated_scripts/       # Example generated CSV outputs
-│   │   ├── RegTests/           # Main test scripts (RegTests)
-│   │   │   ├── MainTestSuite.csv
-│   │   │   ├── SmokeTests.csv
-│   │   │   └── RegressionSuite.csv
-│   │   └── RegProcs/          # Procedure scripts (RegProcs)
-│   │       ├── LoginProcedure.csv
-│   │       ├── DataValidation.csv
-│   │       └── CleanupProcedures.csv
+│   └── generated_scripts/       # Example generated CSV outputs
+│       ├── RegTests/           # Main test scripts (RegTests)
+│       │   ├── MainTestSuite.csv
+│       │   └── SmokeTests.csv
+│       └── RegProcs/          # Procedure scripts (RegProcs)
+│           ├── LoginProcedures.csv
+│           ├── DataValidation.csv
+│           └── CleanupProcedures.csv
 ├── logs/
-│   └── .keep
+│   └── .gitkeep
 ├── docs/
-│   └── .keep
+│   └── README.md
 ├── scripts/
 │   ├── setup.py
 │   └── deploy.py
@@ -898,6 +943,8 @@ automation-script-agent/
 ├── docker-compose.yml
 └── README.md
 ```
+
+---
 
 ## 🧠 Vector Database Training System
 
@@ -1026,6 +1073,8 @@ training_manager.export_training_data("./backup/training_export.json")
 training_manager.import_training_data("./backup/training_export.json")
 ```
 
+---
+
 ## ⚙️ Configuration
 
 The application uses YAML configuration files located in the `config/` directory:
@@ -1034,6 +1083,8 @@ The application uses YAML configuration files located in the `config/` directory
 - `production.yaml`: Production environment settings
 - `vector_db_config.json`: Vector database and training configuration
 - `web_ui_config.json`: Web UI server settings and interface configuration
+
+---
 
 ## 🔍 Java Implementation Validation
 
@@ -1126,6 +1177,8 @@ automation-agent web-ui
 automation-agent web-ui --auto-src ./custom/auto_src --port 8080
 ```
 
+---
+
 ## 🧪 Testing
 
 ### Run Tests
@@ -1149,6 +1202,8 @@ pytest -v
 - **Unit Tests**: Test individual components in isolation
 - **Integration Tests**: Test component interactions
 - **End-to-End Tests**: Test complete workflows
+
+---
 
 ## 🔧 Development
 
@@ -1177,6 +1232,8 @@ pre-commit run --all-files
 2. Implement with tests
 3. Update documentation
 4. Submit pull request
+
+---
 
 ## 🚀 Deployment
 
@@ -1225,6 +1282,8 @@ docker-compose down
    automation-agent --daemon --config config/production.yaml
    ```
 
+---
+
 ## 📊 Monitoring and Logging
 
 - **Logs**: Structured logging to files and console
@@ -1232,12 +1291,16 @@ docker-compose down
 - **Health Checks**: Built-in health monitoring
 - **Alerts**: Configurable alerting system
 
+---
+
 ## 🔒 Security
 
 - **Configuration**: Sensitive data in environment variables
 - **Logging**: No sensitive information in logs
 - **Dependencies**: Regular security updates
 - **Access Control**: Role-based access control
+
+---
 
 ## 🤝 Contributing
 
@@ -1256,15 +1319,118 @@ docker-compose down
 - Use type hints
 - Follow the Single Responsibility Principle
 
+---
+
+## 🛠️ Tech Stack
+
+### Core Architecture
+
+- **Python 3.9+** - Modern language with type safety and async support
+- **Flask** - Lightweight web framework for the interactive UI
+- **Pydantic** - Data validation and configuration management
+- **Click** - Rich command-line interface framework
+
+### AI/ML Components
+
+- **ChromaDB** - Vector database for semantic search and training
+- **Sentence Transformers** - Text embeddings for natural language understanding
+- **NumPy & Scikit-learn** - Machine learning and numerical computing
+
+### Frontend & UI
+
+- **Bootstrap 5** - Responsive web interface design
+- **Jinja2** - Template engine for dynamic HTML
+- **Highlight.js** - Syntax highlighting for code display
+
+### Development Tools
+
+- **pytest** - Testing framework with coverage
+- **Black, isort, Flake8** - Code formatting and linting
+- **mypy** - Static type checking
+- **Docker** - Containerization and deployment
+
+<details>
+<summary><strong>🔧 Development & Code Quality Dependencies</strong></summary>
+
+- **Testing Framework**:
+  - **pytest 7.0+**: Main testing framework with fixtures and parametrization
+  - **pytest-cov 4.0+**: Code coverage reporting and analysis
+  - **pytest-mock 3.10+**: Mocking utilities for isolated testing
+- **Code Quality Tools**:
+  - **Black 23.0+**: Automatic code formatting for consistent Python style
+  - **isort 5.12+**: Import sorting and organization
+  - **Flake8 6.0+**: Linting and static code analysis for code quality
+  - **mypy 1.0+**: Static type checking for enhanced reliability
+  - **pre-commit 3.0+**: Git hooks for automated code quality enforcement
+
+</details>
+
+<details>
+<summary><strong>🚀 Infrastructure & Deployment Dependencies</strong></summary>
+
+- **Containerization**:
+  - **Docker**: Container platform for consistent deployment
+  - **Docker Compose**: Multi-container orchestration for development/production
+- **Package Management**:
+  - **setuptools 61.0+**: Python package building and distribution
+  - **pip**: Dependency management and package installation
+- **Environment Management**:
+  - **Python-dotenv 1.0+**: Environment variable loading and management
+  - **Virtual environments**: Isolated Python environments for development
+
+</details>
+
+<details>
+<summary><strong>🛠️ Utilities & Supporting Dependencies</strong></summary>
+
+- **User Interface Enhancement**:
+  - **Rich 13.0+**: Enhanced terminal output with colors, tables, progress bars
+  - Improved CLI user experience with formatted output
+- **External Communications**:
+  - **Requests 2.31+**: HTTP client for external API communications
+  - RESTful API consumption and web service integration
+- **System Integration**:
+  - **Logging**: Built-in Python logging with structured output
+  - Multiple log handlers and configurable log levels
+  - File and console logging with rotation support
+
+</details>
+
+### 📊 Tech Stack by Purpose
+
+| **Purpose** | **Technologies Used** | **Why Chosen** |
+|-------------|----------------------|----------------|
+| **Agent Core** | Python 3.9+, Pydantic, Click, PyYAML | Type safety, modern Python features, rich CLI experience |
+| **Web Interface** | Flask, Flask-CORS, Jinja2, Bootstrap, Highlight.js | Lightweight, responsive UI with syntax highlighting |
+| **AI/ML Training** | ChromaDB, Sentence Transformers, NumPy, Scikit-learn | Semantic search, vector embeddings, local deployment |
+| **Code Quality** | pytest, Black, isort, Flake8, mypy, pre-commit | Comprehensive testing, formatting, type checking |
+| **Deployment** | Docker, Docker Compose, setuptools | Containerization, consistent environments |
+| **User Experience** | Rich, Requests, Logging | Enhanced terminal output, HTTP communication |
+
+### 🏗️ Architecture Decisions
+
+- **Flask over FastAPI**: Chosen for simplicity and mature ecosystem for web UI requirements
+- **ChromaDB over Pinecone**: Open-source vector database for local deployment and data privacy
+- **Click over argparse**: Rich CLI experience with automatic help generation and validation
+- **Pydantic for Configuration**: Type-safe configuration management with validation
+- **Bootstrap for UI**: Rapid development of responsive web interface without custom CSS
+- **Docker for Deployment**: Consistent deployment across development, testing, and production environments
+
+---
+
 ## 📄 License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
+
+---
 
 ## 🆘 Support
 
 - **Documentation**: [Project Wiki](link-to-wiki)
 - **Issues**: [GitHub Issues](link-to-issues)
 - **Discussions**: [GitHub Discussions](link-to-discussions)
+
+---
 
 ## 📈 Roadmap
 

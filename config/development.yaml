@@ -52,3 +52,7 @@ api_settings:
   enable_web_interface: true
   port: 8080
   host: "localhost"
+
+# Java Source Validation Settings
+# auto_src_path: null  # Path to your Java automation source directory
+# Example: auto_src_path: "C:\\Projects\\automation\\auto_src"

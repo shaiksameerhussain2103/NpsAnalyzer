@@ -225,6 +225,6 @@ class TestAutomationAgent:
             assert summary["total_tasks"] == 3
             assert summary["successful_tasks"] == 2
             assert summary["failed_tasks"] == 1
-            assert summary["success_rate"] == 66.7  # 2/3 * 100
+            assert round(summary["success_rate"], 1) == 66.7  # 2/3 * 100
             assert "failed_task_names" in summary
             assert "task2" in summary["failed_task_names"]

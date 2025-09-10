@@ -1,0 +1,1 @@
+Open Chrome browser in headless mode, navigate to login page, enter admin credentials, click login button, wait for dashboard to load, verify successful login, navigate to user management section, create new user account, fill in user details, save the new user, verify user creation success message

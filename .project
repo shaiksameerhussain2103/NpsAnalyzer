@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<projectDescription>
+	<name>automation-script-agent</name>
+	<comment>Python automation script agent - not a Java project</comment>
+	<projects>
+	</projects>
+	<buildSpec>
+	</buildSpec>
+	<natures>
+	</natures>
+	<filteredResources>
+		<filter>
+			<id>1692000000000</id>
+			<name></name>
+			<type>30</type>
+			<matcher>
+				<id>org.eclipse.core.resources.regexFilterMatcher</id>
+				<arguments>test_auto_src|test_java_src|.*mock_auto_src.*</arguments>
+			</matcher>
+		</filter>
+	</filteredResources>
+</projectDescription>

@@ -1,0 +1,23 @@
+{
+    "default_mappings": {
+        "ui": {
+            "ButtonHandler": ["clickElement", "doubleClickElement", "isButtonEnabled"],
+            "TextInputHandler": ["enterText", "clearText", "getText"],
+            "WebDriver": ["initializeBrowser", "closeBrowser", "navigateToUrl"]
+        },
+        "logic": {
+            "ValidationUtilities": ["validateElement", "waitForElement", "isElementVisible", "verifyText"],
+            "LogicUtilities": ["closeProject", "openProject", "saveProject"]
+        },
+        "script": {
+            "TestRunner": ["executeRegProc", "executeRegTest", "executeScript"]
+        }
+    },
+    "package_paths": {
+        "ui": "ui/",
+        "logic": "logic/", 
+        "script": "script/",
+        "navigation": "navigation/",
+        "data": "data/"
+    }
+}

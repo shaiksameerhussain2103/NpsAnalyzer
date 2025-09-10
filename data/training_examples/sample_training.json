@@ -1,0 +1,72 @@
+[
+  {
+    "id": "login_example_1",
+    "input": "Login to the application with admin credentials",
+    "output": "\"R\",\"ui\",\"TextInputHandler\",\"enterText\",\"2\",\"#username\",\"admin\"\\n\"R\",\"ui\",\"TextInputHandler\",\"enterText\",\"2\",\"#password\",\"admin123\"\\n\"R\",\"ui\",\"ButtonHandler\",\"clickElement\",\"1\",\"#loginButton\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"waitForElement\",\"2\",\"#dashboard\",\"10\"",
+    "format": "csv",
+    "timestamp": 1699000000
+  },
+  {
+    "id": "logout_example_1",
+    "input": "Logout from the application",
+    "output": "\"R\",\"ui\",\"ButtonHandler\",\"clickElement\",\"1\",\"#logoutButton\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"waitForElement\",\"2\",\"#loginForm\",\"5\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"verifyText\",\"2\",\"#pageTitle\",\"Login\"",
+    "format": "csv",
+    "timestamp": 1699000001
+  },
+  {
+    "id": "form_fill_example_1",
+    "input": "Fill out the contact form with name John Doe and email john@example.com",
+    "output": "\"R\",\"ui\",\"TextInputHandler\",\"enterText\",\"2\",\"#firstName\",\"John\"\\n\"R\",\"ui\",\"TextInputHandler\",\"enterText\",\"2\",\"#lastName\",\"Doe\"\\n\"R\",\"ui\",\"TextInputHandler\",\"enterText\",\"2\",\"#email\",\"john@example.com\"\\n\"R\",\"ui\",\"ButtonHandler\",\"clickElement\",\"1\",\"#submitButton\"",
+    "format": "csv",
+    "timestamp": 1699000002
+  },
+  {
+    "id": "navigation_example_1",
+    "input": "Navigate to the reports section and verify the page loads",
+    "output": "\"R\",\"ui\",\"ButtonHandler\",\"clickElement\",\"1\",\"#reportsMenuItem\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"waitForElement\",\"2\",\"#reportsTable\",\"10\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"verifyText\",\"2\",\"#pageHeader\",\"Reports\"",
+    "format": "csv",
+    "timestamp": 1699000003
+  },
+  {
+    "id": "search_example_1",
+    "input": "Search for user with ID 12345 and verify results",
+    "output": "\"R\",\"ui\",\"TextInputHandler\",\"enterText\",\"2\",\"#searchInput\",\"12345\"\\n\"R\",\"ui\",\"ButtonHandler\",\"clickElement\",\"1\",\"#searchButton\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"waitForElement\",\"2\",\"#searchResults\",\"10\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"verifyText\",\"2\",\"#userIdResult\",\"12345\"",
+    "format": "csv",
+    "timestamp": 1699000004
+  },
+  {
+    "id": "data_validation_example_1",
+    "input": "Open the dashboard and verify the total count is greater than 100",
+    "output": "\"R\",\"ui\",\"ButtonHandler\",\"clickElement\",\"1\",\"#dashboardMenuItem\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"waitForElement\",\"2\",\"#totalCountDisplay\",\"10\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"verifyNumericRange\",\"3\",\"#totalCountDisplay\",\"100\",\"999999\"",
+    "format": "csv",
+    "timestamp": 1699000005
+  },
+  {
+    "id": "file_upload_example_1",
+    "input": "Upload a document and verify successful upload",
+    "output": "\"R\",\"ui\",\"FileHandler\",\"selectFile\",\"2\",\"#fileInput\",\"test_document.pdf\"\\n\"R\",\"ui\",\"ButtonHandler\",\"clickElement\",\"1\",\"#uploadButton\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"waitForElement\",\"2\",\"#uploadSuccessMessage\",\"15\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"verifyText\",\"2\",\"#uploadStatus\",\"Upload successful\"",
+    "format": "csv",
+    "timestamp": 1699000006
+  },
+  {
+    "id": "table_interaction_example_1",
+    "input": "Select the first row in the data table and edit the name field",
+    "output": "\"R\",\"ui\",\"TableHandler\",\"selectRow\",\"1\",\"#dataTable\",\"1\"\\n\"R\",\"ui\",\"ButtonHandler\",\"clickElement\",\"1\",\"#editButton\"\\n\"R\",\"ui\",\"TextInputHandler\",\"clearAndEnterText\",\"2\",\"#nameField\",\"Updated Name\"\\n\"R\",\"ui\",\"ButtonHandler\",\"clickElement\",\"1\",\"#saveButton\"",
+    "format": "csv",
+    "timestamp": 1699000007
+  },
+  {
+    "id": "dropdown_selection_example_1",
+    "input": "Select United States from the country dropdown menu",
+    "output": "\"R\",\"ui\",\"DropdownHandler\",\"selectByText\",\"2\",\"#countryDropdown\",\"United States\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"verifySelected\",\"2\",\"#countryDropdown\",\"United States\"",
+    "format": "csv",
+    "timestamp": 1699000008
+  },
+  {
+    "id": "browser_navigation_example_1",
+    "input": "Open browser, navigate to the application homepage and verify page title",
+    "output": "\"R\",\"browser\",\"BrowserHandler\",\"openBrowser\",\"1\",\"chrome\"\\n\"R\",\"browser\",\"BrowserHandler\",\"navigate\",\"1\",\"https://example.com\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"waitForPageLoad\",\"1\",\"10\"\\n\"R\",\"logic\",\"ValidationUtilities\",\"verifyTitle\",\"1\",\"Application Homepage\"",
+    "format": "csv",
+    "timestamp": 1699000009
+  }
+]

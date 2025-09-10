@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
 import yaml
-from pydantic import BaseModel, Field, validator
 from dotenv import load_dotenv
+from pydantic import BaseModel, Field, field_validator
 
 from automation_script_agent.core.exceptions import ConfigurationError
 
@@ -29,7 +29,8 @@ class LoggingConfig(BaseModel):
         default=5, description="Number of backup log files to keep"
     )
 
-    @validator("level")
+    @field_validator("level")
+    @classmethod
     def validate_level(cls, v: str) -> str:
         """Validate logging level."""
         valid_levels = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -56,21 +57,24 @@ class TaskConfig(BaseModel):
     )
     enabled: bool = Field(default=True, description="Whether the task is enabled")
 
-    @validator("timeout")
+    @field_validator("timeout")
+    @classmethod
     def validate_timeout(cls, v: Optional[int]) -> Optional[int]:
         """Validate timeout value."""
         if v is not None and v <= 0:
             raise ValueError("Timeout must be positive")
         return v
 
-    @validator("retry_count")
+    @field_validator("retry_count")
+    @classmethod
     def validate_retry_count(cls, v: int) -> int:
         """Validate retry count."""
         if v < 0:
             raise ValueError("Retry count must be non-negative")
         return v
 
-    @validator("retry_delay")
+    @field_validator("retry_delay")
+    @classmethod
     def validate_retry_delay(cls, v: float) -> float:
         """Validate retry delay."""
         if v < 0:
@@ -101,10 +105,12 @@ class Config(BaseModel):
         default_factory=dict, description="API settings"
     )
     auto_src_path: Optional[str] = Field(
-        default=None, description="Path to auto_src directory containing Java automation functions"
+        default=None,
+        description="Path to auto_src directory containing Java automation functions",
     )
 
-    @validator("environment")
+    @field_validator("environment")
+    @classmethod
     def validate_environment(cls, v: str) -> str:
         """Validate environment value."""
         valid_environments = ["development", "staging", "production", "test"]
@@ -112,14 +118,16 @@ class Config(BaseModel):
             raise ValueError(f"Invalid environment: {v}")
         return v.lower()
 
-    @validator("max_workers")
+    @field_validator("max_workers")
+    @classmethod
     def validate_max_workers(cls, v: int) -> int:
         """Validate max workers."""
         if v <= 0:
             raise ValueError("Max workers must be positive")
         return v
 
-    @validator("health_check_interval")
+    @field_validator("health_check_interval")
+    @classmethod
     def validate_health_check_interval(cls, v: int) -> int:
         """Validate health check interval."""
         if v <= 0:
@@ -222,10 +230,10 @@ class Config(BaseModel):
             New Config instance with environment variable overrides
         """
         env_config = self.from_env()
-        merged_data = self.dict()
+        merged_data = self.model_dump()
 
         # Merge environment-specific values
-        for key, value in env_config.dict(exclude_unset=True).items():
+        for key, value in env_config.model_dump(exclude_unset=True).items():
             if key == "logging":
                 # Merge logging configuration
                 if "logging" in merged_data:
@@ -255,7 +263,7 @@ class Config(BaseModel):
 
             with open(config_path, "w", encoding="utf-8") as file:
                 yaml.dump(
-                    self.dict(),
+                    self.model_dump(),
                     file,
                     default_flow_style=False,
                     sort_keys=True,

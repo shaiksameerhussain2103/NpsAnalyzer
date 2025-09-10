@@ -1,0 +1,6 @@
+"C","Cleanup Procedures - System cleanup and reset"
+"R","logic","LogicUtilities","clearTempData","0"
+"R","logic","LogicUtilities","resetSystemState","0"
+"R","ui","WebDriver","clearBrowserData","0"
+"R","ui","WebDriver","closeBrowser","0"
+"R","logic","LogicUtilities","generateCleanupReport","1","cleanup_log.txt"

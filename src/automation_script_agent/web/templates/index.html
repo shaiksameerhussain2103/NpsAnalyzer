@@ -18,6 +18,81 @@
                 </div>
             </div>
         </div>
+
+        <!-- Workflow Status Panel -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">🔄 4-Step Intelligent Workflow</h5>
+                <button type="button" class="btn btn-sm btn-outline-info" onclick="loadWorkflowStatus()">
+                    🔄 Refresh Status
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="row" id="workflowSteps">
+                    <div class="col-md-3">
+                        <div class="card border-0 h-100" id="step1Card">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <span class="badge bg-secondary" id="step1Badge">⏳</span>
+                                </div>
+                                <h6 class="card-title">Step 1: Configure auto_src</h6>
+                                <p class="card-text small">Set path to Java automation functions</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 h-100" id="step2Card">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <span class="badge bg-secondary" id="step2Badge">⏳</span>
+                                </div>
+                                <h6 class="card-title">Step 2: Semantic Search</h6>
+                                <p class="card-text small">Find similar training examples</p>
+                                <small class="text-muted" id="step2Info">Vector DB: Not loaded</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 h-100" id="step3Card">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <span class="badge bg-success" id="step3Badge">✅</span>
+                                </div>
+                                <h6 class="card-title">Step 3: Generate Script</h6>
+                                <p class="card-text small">AI-powered script generation</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 h-100" id="step4Card">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <span class="badge bg-secondary" id="step4Badge">⏳</span>
+                                </div>
+                                <h6 class="card-title">Step 4: Final Validation</h6>
+                                <p class="card-text small">Validate against Java methods</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Vector Database Management -->
+                <div class="mt-3 pt-3 border-top">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <small class="text-muted">
+                                <strong>Vector Database:</strong> <span id="vectorDbStatus">Loading...</span>
+                            </small>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="initializeVectorDatabase()" id="initVectorDbBtn">
+                                🗄️ Initialize Vector DB
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -191,6 +266,7 @@
     // Load auto_src status on page load
     document.addEventListener('DOMContentLoaded', function() {
         loadAutoSrcStatus();
+        loadWorkflowStatus();
     });
 
     document.getElementById('generateForm').addEventListener('submit', function(e) {
@@ -231,6 +307,136 @@
         statusBanner.style.display = 'block';
     }
 
+    function loadWorkflowStatus() {
+        fetch('/api/workflow/status')
+            .then(response => response.json())
+            .then(data => {
+                displayWorkflowStatus(data);
+            })
+            .catch(error => {
+                console.error('Error loading workflow status:', error);
+                displayWorkflowStatus({ 
+                    steps: {
+                        step1_auto_src: { status: 'error' },
+                        step2_semantic_search: { status: 'error' },
+                        step3_generation: { status: 'available' },
+                        step4_validation: { status: 'error' }
+                    },
+                    vector_database: { available: false, message: 'Error loading status' }
+                });
+            });
+    }
+
+    function displayWorkflowStatus(data) {
+        const steps = data.steps || {};
+        
+        // Update Step 1 (auto_src)
+        updateStepStatus('step1', steps.step1_auto_src);
+        
+        // Update Step 2 (semantic search)
+        updateStepStatus('step2', steps.step2_semantic_search);
+        const step2Info = document.getElementById('step2Info');
+        if (data.vector_database) {
+            step2Info.textContent = data.vector_database.available 
+                ? `Vector DB: ${data.vector_database.collection_size} examples`
+                : `Vector DB: ${data.vector_database.message}`;
+        }
+        
+        // Update Step 3 (generation) - always available
+        updateStepStatus('step3', steps.step3_generation || { status: 'available' });
+        
+        // Update Step 4 (validation)
+        updateStepStatus('step4', steps.step4_validation);
+        
+        // Update vector database status
+        const vectorDbStatus = document.getElementById('vectorDbStatus');
+        const initBtn = document.getElementById('initVectorDbBtn');
+        
+        if (data.vector_database && data.vector_database.available) {
+            vectorDbStatus.innerHTML = `<span class="text-success">✅ Active (${data.vector_database.collection_size} training examples)</span>`;
+            initBtn.textContent = '🔄 Reinitialize Vector DB';
+        } else {
+            vectorDbStatus.innerHTML = `<span class="text-warning">⚠️ ${data.vector_database?.message || 'Not initialized'}</span>`;
+            initBtn.textContent = '🗄️ Initialize Vector DB';
+        }
+    }
+
+    function updateStepStatus(stepNumber, stepData) {
+        const badge = document.getElementById(`${stepNumber}Badge`);
+        const card = document.getElementById(`${stepNumber}Card`);
+        
+        if (!stepData || !badge || !card) return;
+        
+        const status = stepData.status;
+        
+        // Remove existing classes
+        card.className = 'card border-0 h-100';
+        
+        switch (status) {
+            case 'completed':
+                badge.className = 'badge bg-success';
+                badge.textContent = '✅';
+                card.classList.add('border-success');
+                break;
+            case 'available':
+                badge.className = 'badge bg-primary';
+                badge.textContent = '🟦';
+                card.classList.add('border-primary');
+                break;
+            case 'pending':
+                badge.className = 'badge bg-warning';
+                badge.textContent = '⏳';
+                card.classList.add('border-warning');
+                break;
+            case 'limited':
+                badge.className = 'badge bg-info';
+                badge.textContent = '🔷';
+                card.classList.add('border-info');
+                break;
+            case 'error':
+                badge.className = 'badge bg-danger';
+                badge.textContent = '❌';
+                card.classList.add('border-danger');
+                break;
+            default:
+                badge.className = 'badge bg-secondary';
+                badge.textContent = '⏳';
+        }
+    }
+
+    function initializeVectorDatabase() {
+        const initBtn = document.getElementById('initVectorDbBtn');
+        const originalText = initBtn.textContent;
+        
+        initBtn.disabled = true;
+        initBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Initializing...';
+        
+        fetch('/api/workflow/init-vector-db', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ force: false })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                showToast('Vector database initialized successfully!', 'success');
+                loadWorkflowStatus(); // Refresh status
+            } else {
+                showToast(data.message || 'Failed to initialize vector database', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error initializing vector database:', error);
+            showToast('Error initializing vector database', 'error');
+        })
+        .finally(() => {
+            initBtn.disabled = false;
+            initBtn.textContent = originalText;
+        });
+    }
+
     function generateScript() {
         const inputText = document.getElementById('inputText').value.trim();
         
@@ -251,7 +457,10 @@
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ input: inputText })
+            body: JSON.stringify({ 
+                input: inputText,
+                use_workflow: true 
+            })
         })
         .then(response => response.json())
         .then(data => {
@@ -272,10 +481,24 @@
             document.getElementById('outputSection').style.display = 'block';
             document.getElementById('validationSection').style.display = 'block';
             
-            // Update validation status
-            displayValidationResults(data.validation_status, data.validation_details, data.message);
+            // Update validation status with workflow information
+            let enhancedMessage = data.message;
+            if (data.workflow_method) {
+                enhancedMessage += ` (Method: ${data.workflow_method})`;
+            }
+            if (data.similar_examples_found && data.similar_examples_found > 0) {
+                enhancedMessage += ` - Found ${data.similar_examples_found} similar training examples`;
+            }
+            if (data.confidence_score) {
+                enhancedMessage += ` - Confidence: ${Math.round(data.confidence_score * 100)}%`;
+            }
+            
+            displayValidationResults(data.validation_status, data.validation_details, enhancedMessage);
             
             showToast('Script generated successfully!', 'success');
+            
+            // Refresh workflow status to show updated step completion
+            loadWorkflowStatus();
             
             // Scroll to results
             document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth' });

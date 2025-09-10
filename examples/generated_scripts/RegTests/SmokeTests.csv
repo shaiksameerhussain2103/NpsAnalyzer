@@ -1,0 +1,6 @@
+"C","Smoke Tests - Basic functionality verification"
+"R","ui","WebDriver","initializeBrowser","1","chrome"
+"R","navigation","PageHandler","navigateToUrl","1","http://localhost:3000"
+"R","logic","ValidationUtilities","waitForElement","2","#app","10"
+"R","ui","ButtonHandler","clickElement","1","#login-btn"
+"R","logic","ValidationUtilities","verifyText","2","#title","Application"

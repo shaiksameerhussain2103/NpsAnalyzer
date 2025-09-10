@@ -1,0 +1,23 @@
+{
+    "validation_rules": {
+        "strict_mode": true,
+        "check_package_structure": true,
+        "verify_class_existence": true,
+        "validate_method_signatures": true,
+        "check_parameter_counts": true,
+        "require_public_methods": true
+    },
+    "auto_src_settings": {
+        "base_path": "./auto_src",
+        "java_file_extension": ".java",
+        "package_separator": "/",
+        "required_packages": ["ui", "logic"],
+        "optional_packages": ["script", "navigation", "data"]
+    },
+    "error_handling": {
+        "fail_on_missing_class": false,
+        "fail_on_missing_method": false,
+        "generate_warnings": true,
+        "suggest_alternatives": true
+    }
+}

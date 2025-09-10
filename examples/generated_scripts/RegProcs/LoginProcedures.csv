@@ -1,0 +1,7 @@
+"C","Login Procedures - User authentication workflow"
+"R","navigation","PageHandler","navigateToUrl","1","login.html"
+"R","ui","TextInputHandler","enterText","2","#username","admin"
+"R","ui","TextInputHandler","enterText","2","#password","admin123"
+"R","ui","ButtonHandler","clickElement","1","#login-btn"
+"R","logic","ValidationUtilities","waitForElement","2","#dashboard","15"
+"R","logic","ValidationUtilities","verifyLogin","0"

@@ -2,21 +2,18 @@
 Main automation agent implementation.
 """
 
-import asyncio
-import logging
 import signal
 import subprocess
-import sys
-import time
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List
 
 from automation_script_agent.core.config import Config, TaskConfig
 from automation_script_agent.core.exceptions import ExecutionError, ValidationError
-from automation_script_agent.utils.logging import setup_logging
 from automation_script_agent.services.automation import AutomationService
+from automation_script_agent.utils.logging import setup_logging
 
 
 class AutomationAgent:
@@ -367,9 +364,12 @@ class AutomationAgent:
             "running": not self._shutdown_event.is_set(),
         }
 
-    def health_check(self) -> Dict[str, Any]:
+    def health_check(self, check_vector_db: bool = False) -> Dict[str, Any]:
         """
         Perform health check.
+
+        Args:
+            check_vector_db: Whether to include vector database health check
 
         Returns:
             Health check results
@@ -395,7 +395,144 @@ class AutomationAgent:
         else:
             health_status["checks"]["agent_running"] = "ok"
 
+        # Check vector database if requested
+        if check_vector_db:
+            try:
+                result = self.automation_service.check_vector_database_health()
+                if result["success"]:
+                    health_status["checks"]["vector_database"] = "ok"
+                else:
+                    health_status["checks"][
+                        "vector_database"
+                    ] = f"error: {result.get('error', 'Unknown error')}"
+                    if health_status["status"] == "healthy":
+                        health_status["status"] = "unhealthy"
+            except Exception as e:
+                health_status["checks"]["vector_database"] = f"error: {e}"
+                if health_status["status"] == "healthy":
+                    health_status["status"] = "unhealthy"
+
         return health_status
+
+    def convert_to_script(
+        self, input_text: str, validate_java: bool = False, output_format: str = "csv"
+    ) -> Dict[str, Any]:
+        """
+        Convert natural language description to automation script.
+
+        Args:
+            input_text: Natural language description
+            validate_java: Whether to validate against Java methods
+            output_format: Output format (csv or text)
+
+        Returns:
+            Dictionary containing conversion results
+        """
+        try:
+            self.logger.info(f"Converting input to script: {input_text[:100]}...")
+
+            # Use the automation service to generate the script
+            result = self.automation_service.generate_automation_script(
+                input_text=input_text,
+                output_format=output_format,
+                validate_java=validate_java,
+                auto_src_path=getattr(self.config, "auto_src_path", None),
+            )
+
+            return result
+
+        except Exception as e:
+            self.logger.error(f"Error converting to script: {e}")
+            return {"success": False, "error": str(e), "script": None}
+
+    def train_with_example(
+        self,
+        input_text: str,
+        expected_output: str,
+        output_format: str = "csv",
+        test_mode: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Train the agent with an example input/output pair.
+
+        Args:
+            input_text: Natural language input
+            expected_output: Expected automation script output
+            output_format: Format of the output (csv or text)
+            test_mode: If True, validate but don't save to database
+
+        Returns:
+            Dictionary containing training results
+        """
+        try:
+            self.logger.info(f"Training with example: {input_text[:100]}...")
+
+            # Use the automation service to handle training
+            result = self.automation_service.train_with_example(
+                input_text=input_text,
+                expected_output=expected_output,
+                output_format=output_format,
+                test_mode=test_mode,
+            )
+
+            return result
+
+        except Exception as e:
+            self.logger.error(f"Error training with example: {e}")
+            return {"success": False, "error": str(e), "training_id": None}
+
+    def initialize_vector_database(self, force: bool = False) -> Dict[str, Any]:
+        """
+        Initialize the vector database for semantic search and training.
+
+        Args:
+            force: Force reinitialize if database already exists
+
+        Returns:
+            Dictionary containing initialization results
+        """
+        try:
+            self.logger.info("Initializing vector database...")
+
+            # Use the automation service to initialize the vector DB
+            result = self.automation_service.initialize_vector_database(force=force)
+
+            return result
+
+        except Exception as e:
+            self.logger.error(f"Error initializing vector database: {e}")
+            return {"success": False, "error": str(e), "db_path": None}
+
+    def load_training_data(
+        self,
+        training_data: List[Dict[str, Any]],
+        batch_size: int = 10,
+        validate: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Load training data from a list of examples into the vector database.
+
+        Args:
+            training_data: List of training examples
+            batch_size: Number of examples to process at once
+            validate: Whether to validate examples before loading
+
+        Returns:
+            Dictionary containing loading results
+        """
+        try:
+            self.logger.info(f"Loading {len(training_data)} training examples...")
+
+            # Use the automation service to load training data
+            result = self.automation_service.load_training_data(
+                training_data=training_data, batch_size=batch_size, validate=validate
+            )
+
+            return result
+
+        except Exception as e:
+            self.logger.error(f"Error loading training data: {e}")
+            return {"success": False, "error": str(e), "loaded_count": 0}
 
     def shutdown(self) -> None:
         """Gracefully shutdown the agent."""

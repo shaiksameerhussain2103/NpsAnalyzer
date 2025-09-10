@@ -1,0 +1,5 @@
+1. Enter username 'admin' in the username field
+2. Enter password 'admin123' in the password field  
+3. Click the login button
+4. Wait for the dashboard to load (up to 10 seconds)
+5. Verify that login was successful

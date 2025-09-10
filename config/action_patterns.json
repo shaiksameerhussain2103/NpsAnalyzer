@@ -1,0 +1,19 @@
+{
+    "action_patterns": {
+        "click": ["click", "press", "tap", "select"],
+        "input": ["enter", "type", "input", "fill"],
+        "navigate": ["navigate", "go to", "open", "visit"],
+        "wait": ["wait", "pause", "delay"],
+        "verify": ["verify", "validate", "check", "confirm"],
+        "close": ["close", "exit", "quit", "shutdown"],
+        "login": ["login", "sign in", "authenticate", "log in"],
+        "logout": ["logout", "sign out", "log out"]
+    },
+    "entity_patterns": {
+        "button": ["button", "btn", "link", "element"],
+        "text_field": ["field", "input", "textbox", "text"],
+        "page": ["page", "screen", "view", "window"],
+        "project": ["project", "workspace", "solution"],
+        "application": ["application", "app", "system", "software"]
+    }
+}

@@ -2,6 +2,6 @@
 Utils module initialization
 """
 
-from . import logging, helpers
+from . import helpers, logging
 
 __all__ = ["logging", "helpers"]

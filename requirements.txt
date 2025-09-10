@@ -6,6 +6,13 @@ requests>=2.31.0
 rich>=13.0.0
 pyyaml>=6.0
 
+# Web UI dependencies
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# Vector database for semantic search
+chromadb>=0.4.15
+
 # Development dependencies (optional)
 pytest>=7.0.0
 pytest-cov>=4.0.0
