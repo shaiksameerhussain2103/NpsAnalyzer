@@ -135,6 +135,9 @@ class StreamlitUI:
                 - Identifies "java.lang.Thread.run" patterns
                 - Groups each thread execution block together
                 - Includes thread name and complete call stack
+                - **Automatically filters out "Self time" rows**
+                - **Validates hierarchical time relationships**
+                - **Removes invalid parent-child time hierarchies**
                 - Perfect for thread-based performance analysis
                 
                 **Ideal for Java application profiling CSV files.**

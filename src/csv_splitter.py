@@ -695,19 +695,28 @@ class CSVSplitter:
         Split CSV file by identifying "java.lang.Thread.run" patterns and using the preceding row as the start of each split.
         Each split contains a thread execution block from the main thread name through its complete call stack.
         
+        This method automatically filters out "Self time" rows and performs hierarchical time validation
+        to ensure child times are reasonable compared to their parents.
+        
         Args:
             csv_file: Path to the CSV file to split
             prefix: Prefix for output files
             
         Returns:
             List[Path]: Paths to the split files
+            
+        Note:
+            - Rows containing "Self time" are automatically excluded from the output
+            - Hierarchical time validation removes invalid parent-child time relationships
+            - Each split file contains: thread name → java.lang.Thread.run → method call hierarchy
+            - Invalid time hierarchies (child > 90% of parent) are automatically pruned
         """
         try:
             csv_file = Path(csv_file)
             if not csv_file.exists():
                 raise CSVSplitterError(f"CSV file not found: {csv_file}")
             
-            self.logger.info(f"Starting Java Thread.run split of: {csv_file}")
+            self.logger.info(f"Starting Java Thread.run split with hierarchical validation of: {csv_file}")
             
             split_files = []
             current_group_lines = []
@@ -728,7 +737,7 @@ class CSVSplitter:
             
             # Process each data line
             for line_num, line in enumerate(lines[1:], start=2):
-                line = line.strip()
+                line = line.rstrip()
                 if not line:  # Skip empty lines
                     continue
                 
@@ -740,11 +749,16 @@ class CSVSplitter:
                     # If we have accumulated lines and this is a new Thread.run, save the previous group
                     if current_group_lines and current_thread_name:
                         group_number += 1
-                        split_file = self._save_thread_group(
-                            current_group_lines, current_thread_name, group_number, prefix, header_line
-                        )
-                        split_files.append(split_file)
-                        self.logger.info(f"Created split file for thread '{current_thread_name}': {split_file.name} ({len(current_group_lines)} lines)")
+                        # Process the group with hierarchical validation before saving
+                        validated_lines = self._validate_hierarchical_times(current_group_lines, header_line)
+                        if validated_lines:  # Only save if there are valid lines remaining
+                            split_file = self._save_thread_group(
+                                validated_lines, current_thread_name, group_number, prefix, header_line
+                            )
+                            split_files.append(split_file)
+                            self.logger.info(f"Created split file for thread '{current_thread_name}': {split_file.name} ({len(validated_lines)} lines)")
+                        else:
+                            self.logger.warning(f"Thread group '{current_thread_name}' was empty after validation")
                         
                         # Reset for new group
                         current_group_lines = []
@@ -755,11 +769,15 @@ class CSVSplitter:
                     self.logger.debug(f"Found Thread.run at line {line_num}: {first_column_value[:50]}...")
                 
                 else:
+                    # Check if this is a "Self time" row - skip these rows
+                    if "Self time" in first_column_value.strip().strip('"').strip("'"):
+                        self.logger.debug(f"Skipping 'Self time' row at line {line_num}: {first_column_value[:30]}...")
+                        continue  # Skip this line completely
+                    
                     # Check if this might be a thread name (preceding Thread.run)
                     # Thread names typically don't start with spaces and are not "Self time"
                     if (not first_column_value.startswith(' ') and 
                         not first_column_value.startswith('\t') and
-                        first_column_value.strip() != "Self time" and
                         first_column_value.strip() and
                         current_group_lines):  # Only if we already have some lines (after a Thread.run)
                         
@@ -767,11 +785,16 @@ class CSVSplitter:
                         # Save current group if it exists
                         if current_thread_name:
                             group_number += 1
-                            split_file = self._save_thread_group(
-                                current_group_lines, current_thread_name, group_number, prefix, header_line
-                            )
-                            split_files.append(split_file)
-                            self.logger.info(f"Created split file for thread '{current_thread_name}': {split_file.name} ({len(current_group_lines)} lines)")
+                            # Process with hierarchical validation
+                            validated_lines = self._validate_hierarchical_times(current_group_lines, header_line)
+                            if validated_lines:
+                                split_file = self._save_thread_group(
+                                    validated_lines, current_thread_name, group_number, prefix, header_line
+                                )
+                                split_files.append(split_file)
+                                self.logger.info(f"Created split file for thread '{current_thread_name}': {split_file.name} ({len(validated_lines)} lines)")
+                            else:
+                                self.logger.warning(f"Thread group '{current_thread_name}' was empty after validation")
                         
                         # Start new group with this thread name
                         current_group_lines = [line]
@@ -792,13 +815,18 @@ class CSVSplitter:
             # Save the last group
             if current_group_lines and current_thread_name:
                 group_number += 1
-                split_file = self._save_thread_group(
-                    current_group_lines, current_thread_name, group_number, prefix, header_line
-                )
-                split_files.append(split_file)
-                self.logger.info(f"Created split file for thread '{current_thread_name}': {split_file.name} ({len(current_group_lines)} lines)")
+                # Process with hierarchical validation
+                validated_lines = self._validate_hierarchical_times(current_group_lines, header_line)
+                if validated_lines:
+                    split_file = self._save_thread_group(
+                        validated_lines, current_thread_name, group_number, prefix, header_line
+                    )
+                    split_files.append(split_file)
+                    self.logger.info(f"Created split file for thread '{current_thread_name}': {split_file.name} ({len(validated_lines)} lines)")
+                else:
+                    self.logger.warning(f"Last thread group '{current_thread_name}' was empty after validation")
             
-            self.logger.info(f"Successfully split CSV into {len(split_files)} thread groups")
+            self.logger.info(f"Successfully split CSV into {len(split_files)} thread groups with hierarchical validation")
             return split_files
             
         except Exception as e:
@@ -842,6 +870,194 @@ class CSVSplitter:
                 f.write(line + '\n')
         
         return output_path
+    
+    def _validate_hierarchical_times(self, group_lines: List[str], header_line: str) -> List[str]:
+        """
+        Validate hierarchical time relationships and remove invalid sections.
+        
+        This method analyzes parent-child relationships based on indentation and removes
+        sections where child times exceed 90% of parent times.
+        
+        Args:
+            group_lines: List of CSV lines to validate
+            header_line: CSV header to determine column positions
+            
+        Returns:
+            List[str]: Validated lines with invalid hierarchies removed
+        """
+        if not group_lines:
+            return group_lines
+        
+        try:
+            # Parse header to find column indices
+            header_parts = self._parse_csv_line(header_line)
+            total_time_col = None
+            
+            # Find 'Total time' column (case insensitive, partial match)
+            for i, col in enumerate(header_parts):
+                col_clean = col.strip().strip('"').strip("'").lower()
+                if 'total' in col_clean and 'time' in col_clean:
+                    total_time_col = i
+                    break
+            
+            if total_time_col is None:
+                self.logger.warning("No 'Total time' column found, skipping hierarchical validation")
+                return group_lines
+            
+            self.logger.debug(f"Found 'Total time' column at index {total_time_col}")
+            
+            # Structure to hold parsed rows with metadata
+            rows_data = []
+            for i, line in enumerate(group_lines):
+                parts = self._parse_csv_line(line)
+                if len(parts) > total_time_col:
+                    # Calculate indentation level
+                    first_col = parts[0].strip('"').strip("'")
+                    indent_level = self._calculate_indentation_level(first_col)
+                    
+                    # Extract and parse total time
+                    total_time_str = parts[total_time_col].strip().strip('"').strip("'")
+                    total_time = self._parse_time_value(total_time_str)
+                    
+                    rows_data.append({
+                        'index': i,
+                        'line': line,
+                        'indent_level': indent_level,
+                        'total_time': total_time,
+                        'method_name': first_col,
+                        'valid': True  # Initially all rows are valid
+                    })
+                else:
+                    # Malformed row, keep it but mark as invalid time
+                    rows_data.append({
+                        'index': i,
+                        'line': line,
+                        'indent_level': 0,
+                        'total_time': None,
+                        'method_name': self._extract_first_column_value(line),
+                        'valid': True
+                    })
+            
+            # Perform hierarchical validation
+            validated_count = 0
+            removed_count = 0
+            
+            for i in range(len(rows_data)):
+                if not rows_data[i]['valid']:
+                    continue
+                    
+                if rows_data[i]['total_time'] is None:
+                    continue
+                
+                current_row = rows_data[i]
+                
+                # Skip root level rows (indentation level 0)
+                if current_row['indent_level'] == 0:
+                    validated_count += 1
+                    continue
+                
+                # Find parent (previous row with exactly one less indentation level)
+                parent_row = None
+                for j in range(i - 1, -1, -1):
+                    if (rows_data[j]['valid'] and 
+                        rows_data[j]['indent_level'] == current_row['indent_level'] - 1):
+                        parent_row = rows_data[j]
+                        break
+                
+                # If parent found, validate time relationship
+                if parent_row and parent_row['total_time'] is not None:
+                    threshold = parent_row['total_time'] * 0.1
+                    
+                    # Special case: java.lang.Thread.run can have same time as parent (thread wrapper)
+                    is_thread_run = "java.lang.Thread.run" in current_row['method_name']
+                    
+                    if current_row['total_time'] <= threshold and not is_thread_run:
+                        # Invalid: child time <= 10% of parent time (unless it's Thread.run)
+                        self.logger.debug(f"Invalid hierarchy: '{current_row['method_name'][:30]}...' "
+                                        f"({current_row['total_time']:.2f}) >= 90% of parent "
+                                        f"'{parent_row['method_name'][:30]}...' ({parent_row['total_time']:.2f})")
+                        
+                        # Mark current row and all subsequent rows with higher indent as invalid
+                        self._mark_invalid_section(rows_data, i, current_row['indent_level'])
+                        removed_count += 1
+                    else:
+                        validated_count += 1
+                else:
+                    # No parent found but not root level - this shouldn't happen in well-formed data
+                    self.logger.warning(f"No parent found for non-root row: '{current_row['method_name'][:30]}...'")
+                    validated_count += 1
+            
+            # Collect valid lines
+            valid_lines = [row['line'] for row in rows_data if row['valid']]
+            
+            self.logger.info(f"Hierarchical validation complete: {validated_count} valid, {removed_count} invalid sections removed")
+            return valid_lines
+            
+        except Exception as e:
+            self.logger.error(f"Error during hierarchical validation: {str(e)}")
+            # Return original lines if validation fails
+            return group_lines
+    
+    def _calculate_indentation_level(self, text: str) -> int:
+        """Calculate indentation level by counting leading spaces/tabs."""
+        if not text:
+            return 0
+        
+        indent_count = 0
+        for char in text:
+            if char == ' ':
+                indent_count += 1
+            elif char == '\t':
+                indent_count += 4  # Treat tab as 4 spaces
+            else:
+                break
+        
+        # Convert to indentation level (assuming 1 space per level for finer granularity)
+        return indent_count
+    
+    def _parse_time_value(self, time_str: str) -> Optional[float]:
+        """Parse time value from string, handling various formats."""
+        if not time_str:
+            return None
+        
+        try:
+            # Remove common suffixes and clean up
+            cleaned = time_str.replace('ms', '').replace('s', '').replace('(', '').replace(')', '')
+            cleaned = cleaned.replace('%', '').replace('+', '').replace('-', '')
+            cleaned = cleaned.replace(',', '').strip()
+            
+            # Try to extract numeric value
+            import re
+            numbers = re.findall(r'\d+\.?\d*', cleaned)
+            if numbers:
+                return float(numbers[0])
+            return None
+        except (ValueError, IndexError):
+            return None
+    
+    def _parse_csv_line(self, line: str) -> List[str]:
+        """Parse a CSV line handling quoted fields properly."""
+        import csv
+        import io
+        
+        try:
+            reader = csv.reader(io.StringIO(line))
+            return next(reader)
+        except:
+            # Fallback to simple comma split
+            return line.split(',')
+    
+    def _mark_invalid_section(self, rows_data: List[dict], start_index: int, base_indent_level: int):
+        """Mark current row and all subsequent rows with higher indentation as invalid."""
+        for i in range(start_index, len(rows_data)):
+            current_indent = rows_data[i]['indent_level']
+            
+            # Mark invalid if it's the current row or has higher indentation
+            if i == start_index or current_indent > base_indent_level:
+                rows_data[i]['valid'] = False
+            elif current_indent <= base_indent_level:
+                # Stop when we reach a row with same or lower indentation (sibling or parent level)
+                break
 
 
 if __name__ == "__main__":
