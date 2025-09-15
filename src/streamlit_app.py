@@ -98,7 +98,7 @@ class StreamlitUI:
             
             split_method = st.sidebar.selectbox(
                 "Split Method:",
-                ["brute_force", "hierarchical", "rows", "size", "column"],
+                ["brute_force", "hierarchical", "java_thread_run", "rows", "size", "column"],
                 index=0,
                 help="Choose how to split the CSV file"
             )
@@ -125,6 +125,19 @@ class StreamlitUI:
                 - Sub-rows are indented and belong to the main row
                 
                 Each main section and its sub-rows will be kept together in one file.
+                """)
+                
+            elif split_method == "java_thread_run":
+                st.sidebar.info("""
+                🧵 **Java Thread.run Splitting**
+                
+                Specialized for Java profiling data:
+                - Identifies "java.lang.Thread.run" patterns
+                - Groups each thread execution block together
+                - Includes thread name and complete call stack
+                - Perfect for thread-based performance analysis
+                
+                **Ideal for Java application profiling CSV files.**
                 """)
                 
             elif split_method == "rows":
