@@ -690,6 +690,159 @@ class CSVSplitter:
         
         return output_path
 
+    def split_by_java_thread_run(self, csv_file: Union[str, Path], prefix: str = "thread_split") -> List[Path]:
+        """
+        Split CSV file by identifying "java.lang.Thread.run" patterns and using the preceding row as the start of each split.
+        Each split contains a thread execution block from the main thread name through its complete call stack.
+        
+        Args:
+            csv_file: Path to the CSV file to split
+            prefix: Prefix for output files
+            
+        Returns:
+            List[Path]: Paths to the split files
+        """
+        try:
+            csv_file = Path(csv_file)
+            if not csv_file.exists():
+                raise CSVSplitterError(f"CSV file not found: {csv_file}")
+            
+            self.logger.info(f"Starting Java Thread.run split of: {csv_file}")
+            
+            split_files = []
+            current_group_lines = []
+            group_number = 0
+            header_line = None
+            current_thread_name = None
+            
+            # Read file line by line
+            with open(csv_file, 'r', encoding='utf-8') as f:
+                lines = f.readlines()
+            
+            if not lines:
+                raise CSVSplitterError("CSV file is empty")
+            
+            # First line is header
+            header_line = lines[0].strip()
+            self.logger.info(f"Header: {header_line}")
+            
+            # Process each data line
+            for line_num, line in enumerate(lines[1:], start=2):
+                line = line.strip()
+                if not line:  # Skip empty lines
+                    continue
+                
+                # Extract first column value
+                first_column_value = self._extract_first_column_value(line)
+                
+                # Check if this line contains "java.lang.Thread.run"
+                if "java.lang.Thread.run" in first_column_value:
+                    # If we have accumulated lines and this is a new Thread.run, save the previous group
+                    if current_group_lines and current_thread_name:
+                        group_number += 1
+                        split_file = self._save_thread_group(
+                            current_group_lines, current_thread_name, group_number, prefix, header_line
+                        )
+                        split_files.append(split_file)
+                        self.logger.info(f"Created split file for thread '{current_thread_name}': {split_file.name} ({len(current_group_lines)} lines)")
+                        
+                        # Reset for new group
+                        current_group_lines = []
+                        current_thread_name = None
+                    
+                    # The Thread.run line should be added to current group
+                    current_group_lines.append(line)
+                    self.logger.debug(f"Found Thread.run at line {line_num}: {first_column_value[:50]}...")
+                
+                else:
+                    # Check if this might be a thread name (preceding Thread.run)
+                    # Thread names typically don't start with spaces and are not "Self time"
+                    if (not first_column_value.startswith(' ') and 
+                        not first_column_value.startswith('\t') and
+                        first_column_value.strip() != "Self time" and
+                        first_column_value.strip() and
+                        current_group_lines):  # Only if we already have some lines (after a Thread.run)
+                        
+                        # This might be the start of a new thread block
+                        # Save current group if it exists
+                        if current_thread_name:
+                            group_number += 1
+                            split_file = self._save_thread_group(
+                                current_group_lines, current_thread_name, group_number, prefix, header_line
+                            )
+                            split_files.append(split_file)
+                            self.logger.info(f"Created split file for thread '{current_thread_name}': {split_file.name} ({len(current_group_lines)} lines)")
+                        
+                        # Start new group with this thread name
+                        current_group_lines = [line]
+                        current_thread_name = first_column_value.strip().strip('"').strip("'")
+                        self.logger.debug(f"Started new thread group: '{current_thread_name}' at line {line_num}")
+                    
+                    elif not current_thread_name and not first_column_value.startswith(' '):
+                        # This is a potential thread name at the beginning
+                        current_thread_name = first_column_value.strip().strip('"').strip("'")
+                        current_group_lines = [line]
+                        self.logger.debug(f"Found potential thread name: '{current_thread_name}' at line {line_num}")
+                    
+                    else:
+                        # This is part of current group (indented or continuation)
+                        if current_group_lines:  # Only add if we have started a group
+                            current_group_lines.append(line)
+            
+            # Save the last group
+            if current_group_lines and current_thread_name:
+                group_number += 1
+                split_file = self._save_thread_group(
+                    current_group_lines, current_thread_name, group_number, prefix, header_line
+                )
+                split_files.append(split_file)
+                self.logger.info(f"Created split file for thread '{current_thread_name}': {split_file.name} ({len(current_group_lines)} lines)")
+            
+            self.logger.info(f"Successfully split CSV into {len(split_files)} thread groups")
+            return split_files
+            
+        except Exception as e:
+            error_msg = f"Failed to split CSV by Java Thread.run: {str(e)}"
+            self.logger.error(error_msg)
+            raise CSVSplitterError(error_msg) from e
+    
+    def _save_thread_group(self, group_lines: List[str], thread_name: str, 
+                          group_number: int, prefix: str, header_line: str) -> Path:
+        """
+        Save a thread group to a CSV file.
+        
+        Args:
+            group_lines: List of CSV lines belonging to this thread group
+            thread_name: Name of the thread
+            group_number: Sequential number for this group
+            prefix: File prefix
+            header_line: CSV header line
+            
+        Returns:
+            Path: Path to the saved file
+        """
+        # Create safe filename from thread name
+        safe_thread_name = thread_name.replace('/', '_').replace('\\', '_').replace(':', '_')
+        safe_thread_name = safe_thread_name.replace('"', '').replace("'", '')
+        safe_thread_name = safe_thread_name.replace('(', '_').replace(')', '_')
+        safe_thread_name = safe_thread_name.replace(' ', '_').replace('-', '_')
+        safe_thread_name = ''.join(c for c in safe_thread_name if c.isalnum() or c in '-_')
+        safe_thread_name = safe_thread_name[:50]  # Limit length
+        
+        # Create filename
+        output_filename = f"{prefix}_thread_{group_number:03d}_{safe_thread_name}.csv"
+        output_path = self.output_dir / output_filename
+        
+        # Write the file
+        with open(output_path, 'w', encoding='utf-8', newline='') as f:
+            # Write header
+            f.write(header_line + '\n')
+            # Write group lines
+            for line in group_lines:
+                f.write(line + '\n')
+        
+        return output_path
+
 
 if __name__ == "__main__":
     # Example usage
