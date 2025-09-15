@@ -1,7 +1,0 @@
-"C","Main Test Suite - Comprehensive automation testing"
-"H","ui","WebDriver","initializeBrowser","2","chrome","headless"
-"R","script","TestRunner","executeRegProc","1","LoginProcedures.csv"
-"R","script","TestRunner","executeRegTest","1","SmokeTests.csv"
-"R","script","TestRunner","executeRegTest","1","DataValidationTests.csv"
-"R","script","TestRunner","executeRegTest","1","UserPermissionTests.csv"
-"R","script","TestRunner","executeRegProc","2","CleanupProcedures.csv","full"

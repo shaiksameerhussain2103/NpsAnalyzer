@@ -1,5 +1,0 @@
-"C","Data Validation Procedures - Verify data integrity"
-"R","data","DataValidator","validateUserData","1","admin"
-"R","data","DataValidator","checkDatabaseIntegrity","0"
-"R","logic","ValidationUtilities","verifyDataConsistency","1","users"
-"R","logic","ValidationUtilities","validateSystemState","0"

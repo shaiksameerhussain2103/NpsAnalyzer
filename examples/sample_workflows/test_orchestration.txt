@@ -1,1 +1,0 @@
-Execute the comprehensive test suite including login procedures, data validation tests, user permission tests, and cleanup procedures. First run smoke tests, then execute full regression testing with multiple user scenarios.

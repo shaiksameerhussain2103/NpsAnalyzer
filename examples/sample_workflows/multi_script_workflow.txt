@@ -1,1 +1,0 @@
-Execute login procedure with admin credentials, then run data validation suite, execute user registration workflow, run permission verification tests, finally execute cleanup procedures with full cleanup mode

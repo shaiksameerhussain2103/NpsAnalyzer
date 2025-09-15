@@ -1,1 +1,0 @@
-Open data entry form, clear all existing fields, enter customer name in the name field, enter email address, select customer type from dropdown, enter phone number, fill in address details, upload customer document, validate all required fields are filled, submit the form, wait for confirmation message, verify data entry success
