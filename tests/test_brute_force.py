@@ -17,7 +17,7 @@ def test_brute_force_splitting():
         # Test with the sample NPS file
         results = converter.split_csv_file(
             'sample_nps.csv', 
-            split_method='brute_force',
+            split_method='Brute Force',
             prefix='nps_brute_force'
         )
         

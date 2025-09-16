@@ -290,7 +290,7 @@ class FileConverter:
         
         Args:
             csv_file: Path to the CSV file to split
-            split_method: Method to use for splitting ("rows", "size", "column", "hierarchical", "brute_force", "java_thread_run")
+            split_method: Method to use for splitting ("rows", "size", "column", "hierarchical", "Brute Force", "Thread Wise")
             **kwargs: Additional arguments for splitting methods
                 - rows_per_file: Number of rows per file (for "rows" method)
                 - max_size_mb: Maximum file size in MB (for "size" method)
@@ -339,12 +339,12 @@ class FileConverter:
                     csv_file, prefix, encoding
                 )
                 
-            elif split_method == "brute_force":
+            elif split_method == "Brute Force":
                 split_files = self.csv_splitter.split_by_brute_force_line_by_line(
                     csv_file, prefix
                 )
                 
-            elif split_method == "java_thread_run":
+            elif split_method == "Thread Wise":
                 split_files = self.csv_splitter.split_by_java_thread_run(
                     csv_file, prefix
                 )
