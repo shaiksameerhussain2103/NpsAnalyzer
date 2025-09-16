@@ -290,38 +290,6 @@ def _display_comparison_results(
     else:
         st.info("💡 Enable LLM analysis with OpenAI API key for intelligent insights")
 
-    # Enhanced Summary statistics
-    if show_summary_stats:
-        stats = comparator.get_summary_stats()
-
-        col1, col2, col3, col4, col5 = st.columns(5)
-        with col1:
-            st.metric("🚨 Total Issues", stats["total_issues"])
-        with col2:
-            st.metric("🆕 New Methods", stats["new_methods"])
-        with col3:
-            st.metric("📈 Degradations", stats["performance_degradations"])
-        with col4:
-            st.metric("🧵 Callstacks", stats["callstacks_analyzed"])
-        with col5:
-            if stats.get("llm_enabled", False):
-                st.metric("🤖 LLM", "Enabled", delta="Smart")
-            else:
-                st.metric("🤖 LLM", "Disabled", delta="Basic")
-
-        # Severity Breakdown (if available)
-        if "severity_breakdown" in stats and stats["severity_breakdown"]:
-            st.markdown("**Severity Breakdown:**")
-            severity_cols = st.columns(len(stats["severity_breakdown"]))
-            for i, (severity, count) in enumerate(stats["severity_breakdown"].items()):
-                color = {"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "🟢"}.get(
-                    severity, "⚪"
-                )
-                with severity_cols[i]:
-                    st.metric(f"{color} {severity.title()}", count)
-
-        st.divider()
-
     # Convert results to DataFrame for display
     if results:
         df = pd.DataFrame(results)
@@ -370,6 +338,45 @@ def _display_comparison_results(
 
         # Display filtered results
         st.dataframe(filtered_display_df, use_container_width=True, hide_index=True)
+
+        # Enhanced Summary statistics (moved below table)
+        if show_summary_stats:
+            st.divider()
+            st.markdown("### 📊 Analysis Summary")
+            
+            # Calculate metrics based on filtered display data
+            new_methods_count = len(filtered_df[filtered_df["CaseType"] == "Extra method call"])
+            degradations_count = len(filtered_df[filtered_df["CaseType"] == "Degradation"])
+            total_issues = new_methods_count + degradations_count
+            
+            # Get additional stats from comparator for context
+            stats = comparator.get_summary_stats()
+
+            col1, col2, col3, col4, col5 = st.columns(5)
+            with col1:
+                st.metric("🚨 Total Issues", total_issues)
+            with col2:
+                st.metric("🆕 New Methods", new_methods_count)
+            with col3:
+                st.metric("📈 Degradations", degradations_count)
+            with col4:
+                st.metric("🧵 Callstacks", stats["callstacks_analyzed"])
+            with col5:
+                if stats.get("llm_enabled", False):
+                    st.metric("🤖 LLM", "Enabled", delta="Smart")
+                else:
+                    st.metric("🤖 LLM", "Disabled", delta="Basic")
+
+            # Severity Breakdown (if available)
+            if "severity_breakdown" in stats and stats["severity_breakdown"]:
+                st.markdown("**Severity Breakdown:**")
+                severity_cols = st.columns(len(stats["severity_breakdown"]))
+                for i, (severity, count) in enumerate(stats["severity_breakdown"].items()):
+                    color = {"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "🟢"}.get(
+                        severity, "⚪"
+                    )
+                    with severity_cols[i]:
+                        st.metric(f"{color} {severity.title()}", count)
 
         # Detailed analysis view
         if show_detailed_view and not filtered_df.empty:
