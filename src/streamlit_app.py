@@ -291,8 +291,7 @@ class StreamlitUI:
                             
                             if not options["metadata"]:
                                 # Remove metadata if not requested
-                                if json_data and isinstance(json_data, dict):
-                                    json_data = json_data.get("data", json_data)
+                                json_data = json_data.get("data", json_data)
                             
                             # Display success message
                             st.success("✅ Conversion completed successfully!")
@@ -377,8 +376,7 @@ class StreamlitUI:
                                 json_data = self.converter.xml_to_json(tmp_file_path)
                             
                             if not options["metadata"]:
-                                if json_data and isinstance(json_data, dict):
-                                    json_data = json_data.get("data", json_data)
+                                json_data = json_data.get("data", json_data)
                             
                             json_str = json.dumps(json_data, indent=options["indent"], ensure_ascii=False)
                             output_filename = f"{Path(uploaded_file.name).stem}.json"
@@ -852,12 +850,7 @@ class StreamlitUI:
             df = pd.read_csv(csv_file_path)
             
             if df.empty:
-                return {
-                    'all_nodes': [],
-                    'roots': [],
-                    'max_depth': 0,
-                    'columns': []
-                }
+                return None
             
             # Get the first column (method names)
             name_column = df.columns[0]
@@ -919,12 +912,7 @@ class StreamlitUI:
             
         except Exception as e:
             st.error(f"Error building tree structure: {str(e)}")
-            return {
-                'all_nodes': [],
-                'roots': [],
-                'max_depth': 0,
-                'columns': []
-            }
+            return None
     
     def _calculate_tree_indentation(self, text: str) -> int:
         """Calculate indentation level for tree building."""
