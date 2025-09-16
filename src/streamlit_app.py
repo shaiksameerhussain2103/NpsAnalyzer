@@ -87,7 +87,7 @@ class StreamlitUI:
                 "Batch Convert", 
                 "CSV File Splitter", 
                 "🔍 CSV Comparison & AI Analysis", 
-                "🔍 Compare Callstack Performance",  # New LLM-powered feature
+                "🤖 LLM-Powered Snapshots Comparison Tool",  # New LLM-powered feature
                 "🌳 CSV Tree Viewer"
             ],
             index=0,
@@ -1032,9 +1032,7 @@ class StreamlitUI:
             return
         
         # Check if this is the callstack comparison page
-        if options["mode"] == "🔍 Compare Callstack Performance":
-            # Debug: Show that this option is being selected
-            st.write("DEBUG: Callstack Performance Comparison mode selected")
+        if options["mode"] == "🤖 LLM-Powered Snapshots Comparison Tool":
             # Render the callstack comparison page (no header/footer needed as it's self-contained)
             render_callstack_comparison_page()
             return
