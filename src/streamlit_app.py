@@ -74,7 +74,7 @@ class StreamlitUI:
         
         conversion_mode = st.sidebar.radio(
             "Select Operation Mode:",
-            ["Single File Convert", "Batch Convert", "CSV File Splitter", "🔍 CSV Comparison & AI Analysis"],
+            ["Single File Convert", "Batch Convert", "CSV File Splitter", "🔍 CSV Comparison & AI Analysis", "🌳 CSV Tree Viewer"],
             index=0
         )
         
@@ -98,7 +98,7 @@ class StreamlitUI:
             
             split_method = st.sidebar.selectbox(
                 "Split Method:",
-                ["java_thread_run", "hierarchical", "brute_force", "rows", "size", "column"],
+                ["brute_force", "hierarchical", "java_thread_run", "rows", "size", "column"],
                 index=0,
                 help="Choose how to split the CSV file"
             )
@@ -723,6 +723,284 @@ class StreamlitUI:
             - Use column-based splitting to group by categories
             """)
     
+    def render_tree_viewer(self):
+        """Render the CSV Tree Viewer interface."""
+        st.title("🌳 CSV Tree Viewer")
+        st.markdown("### Interactive Hierarchical Tree View for CSV Files")
+        
+        st.markdown("""
+        **Features:**
+        - 📊 Display CSV data as interactive tree structure
+        - 🔍 Expandable/collapsible nodes like VisualVM or NetBeans
+        - 📈 Shows timing and performance data in hierarchical format
+        - 🎯 Perfect for analyzing profiling data and call stacks
+        """)
+        
+        st.divider()
+        
+        # File upload section
+        st.subheader("📁 Upload CSV File")
+        uploaded_file = st.file_uploader(
+            "Choose a CSV file to visualize as tree",
+            type=['csv'],
+            help="Upload a CSV file with hierarchical data (profiling, call stacks, etc.)"
+        )
+
+
+        
+        if uploaded_file is not None:
+            try:
+                # Save uploaded file temporarily
+                import tempfile
+                with tempfile.NamedTemporaryFile(delete=False, suffix='.csv') as tmp_file:
+                    tmp_file.write(uploaded_file.getvalue())
+                    tmp_file_path = tmp_file.name
+                
+                # Display file info
+                st.success(f"✅ File uploaded: {uploaded_file.name}")
+                
+                # Show file preview
+                with st.expander("📋 File Preview (First 10 rows)", expanded=True):
+                    preview_df = pd.read_csv(uploaded_file, nrows=10)
+                    st.dataframe(preview_df, use_container_width=True)
+                
+                st.divider()
+                
+                # Tree visualization options
+                col1, col2 = st.columns(2)
+                
+                with col1:
+                    st.subheader("🔧 Tree Display Options")
+                    show_timing = st.checkbox("Show timing data", value=True, help="Display timing information in nodes")
+                    show_counts = st.checkbox("Show call counts", value=True, help="Display call count information")
+                    max_depth = st.slider("Maximum tree depth", 30, 100, 40, help="Limit tree depth for better performance")
+                    
+                
+                with col2:
+                    st.subheader("📊 Tree Statistics")
+                    # Calculate and display tree statistics
+                    tree_data = self._build_tree_structure(tmp_file_path)
+                    if tree_data:
+                        st.metric("Total Nodes", len(tree_data['all_nodes']))
+                        st.metric("Max Depth", tree_data['max_depth'])
+                        st.metric("Root Nodes", len(tree_data['roots']))
+                
+                st.divider()
+                
+                # Render the interactive tree
+                st.subheader("🌳 Interactive Tree View")
+                
+                if tree_data:
+                    self._render_interactive_tree(tree_data, show_timing, show_counts, max_depth)
+                else:
+                    st.warning("⚠️ Could not parse CSV data into tree structure")
+                
+                # Clean up
+                import os
+                os.unlink(tmp_file_path)
+                
+            except Exception as e:
+                st.error(f"❌ Error processing file: {str(e)}")
+                import traceback
+                with st.expander("🔍 Error Details"):
+                    st.code(traceback.format_exc())
+        
+        else:
+            # Show example when no file is uploaded
+            st.info("👆 Upload a CSV file to see the interactive tree view")
+            
+            with st.expander("📖 CSV Format Requirements", expanded=False):
+                st.markdown("""
+                **Expected CSV Format:**
+                - First column should contain method/function names
+                - Use leading spaces or tabs to indicate hierarchy levels
+                - Additional columns can contain timing, counts, or other data
+                
+                **Example:**
+                ```csv
+                Method Name,Total Time,Self Time,Call Count
+                "Main.method()","100 ms","10 ms","1"
+                " SubClass.process()","90 ms","20 ms","5"
+                "  Helper.calculate()","70 ms","70 ms","10"
+                "   Math.sqrt()","15 ms","15 ms","100"
+                "  Util.format()","5 ms","5 ms","2"
+                ```
+                """)
+    
+    def _build_tree_structure(self, csv_file_path: str) -> dict:
+        """Build tree structure from CSV file."""
+        try:
+            # Read CSV file
+            df = pd.read_csv(csv_file_path)
+            
+            if df.empty:
+                return None
+            
+            # Get the first column (method names)
+            name_column = df.columns[0]
+            
+            # Parse tree structure
+            nodes = []
+            node_stack = []  # Stack to track parent nodes
+            max_depth = 100
+            
+            for index, row in df.iterrows():
+                method_name = str(row[name_column])  # Don't strip here - preserve indentation
+                
+                # Remove quotes if present but preserve spaces
+                if method_name.startswith('"') and method_name.endswith('"'):
+                    method_name = method_name[1:-1]
+                
+                # Calculate indentation level
+                indent_level = self._calculate_tree_indentation(method_name)
+                max_depth = max(max_depth, indent_level)
+                
+                # Clean method name (remove leading spaces)
+                clean_name = method_name.lstrip(' \t')
+               
+                # Create node data
+                node_data = {
+                    'id': f"node_{index}",
+                    'name': clean_name,
+                    'level': indent_level,
+                    'row_data': row.to_dict(),
+                    'children': [],
+                    'parent_id': None,
+                    'expanded': False if indent_level > 0 else True  # Root nodes expanded by default
+                }
+                
+                # Find parent based on indentation
+                # Pop nodes from stack until we find the correct parent level
+                while node_stack and node_stack[-1]['level'] >= indent_level:
+                    node_stack.pop()
+                
+                # Set parent if stack is not empty
+                if node_stack:
+                    parent = node_stack[-1]
+                    node_data['parent_id'] = parent['id']
+                    parent['children'].append(node_data)
+                
+                # Add to stack
+                node_stack.append(node_data)
+                nodes.append(node_data)
+            
+            # Find root nodes (nodes without parents)
+            roots = [node for node in nodes if node['parent_id'] is None]
+            
+            return {
+                'all_nodes': nodes,
+                'roots': roots,
+                'max_depth': max_depth,
+                'columns': df.columns.tolist()
+            }
+            
+        except Exception as e:
+            st.error(f"Error building tree structure: {str(e)}")
+            return None
+    
+    def _calculate_tree_indentation(self, text: str) -> int:
+        """Calculate indentation level for tree building."""
+        if not text:
+            return 0
+        
+        indent_count = 0
+        for char in text:
+            if char == ' ':
+                indent_count += 1
+            elif char == '\t':
+                indent_count += 4  # Treat tab as 4 spaces
+            else:
+                break
+        
+        # Convert to indentation level (each space = 1 level)
+        return indent_count
+    
+    def _render_interactive_tree(self, tree_data: dict, show_timing: bool, show_counts: bool, max_depth: int):
+        """Render the interactive tree structure."""
+        if not tree_data or not tree_data['roots']:
+            st.warning("⚠️ No tree data to display")
+            return
+        
+        # Create session state for expanded nodes if not exists
+        if 'expanded_nodes' not in st.session_state:
+            st.session_state.expanded_nodes = set()
+            # Expand root nodes by default
+            for root in tree_data['roots']:
+                st.session_state.expanded_nodes.add(root['id'])
+        
+        # Render each root node
+        for root in tree_data['roots']:
+            if root['level'] <= max_depth:
+                self._render_tree_node(root, tree_data['columns'], show_timing, show_counts, max_depth, level=0)
+    
+    def _render_tree_node(self, node: dict, columns: list, show_timing: bool, show_counts: bool, max_depth: int, level: int = 0):
+        """Render a single tree node with expand/collapse functionality."""
+        if level > max_depth:
+            return
+        
+        node_id = node['id']
+        has_children = len(node['children']) > 0
+        is_expanded = node_id in st.session_state.expanded_nodes
+        
+        # Create indentation
+        indent = f"{level}" + "__" * level
+        
+        
+        # Create node display
+        if has_children:
+            # Node with children - show expand/collapse button
+            expand_symbol = "▼" if is_expanded else "▶"
+            
+            # Create columns for the node display
+            col1, col2 = st.columns([1, 10])
+            
+            with col1:
+                if st.button(expand_symbol, key=f"expand_{node_id}", help="Expand/Collapse"):
+                    if is_expanded:
+                        st.session_state.expanded_nodes.discard(node_id)
+                    else:
+                        st.session_state.expanded_nodes.add(node_id)
+                    st.rerun()
+            
+            with col2:
+                # Format node text with timing/count info
+                node_text = self._format_node_text(node, columns, show_timing, show_counts)
+                st.markdown(f"{indent}**{node_text}**")
+        else:
+            # Leaf node - no expand/collapse
+            st.markdown(f"{indent}    📄 {self._format_node_text(node, columns, show_timing, show_counts)}")
+        
+        # Render children if expanded
+        if has_children and is_expanded:
+            for child in node['children']:
+                self._render_tree_node(child, columns, show_timing, show_counts, max_depth, child['level'])
+    
+    def _format_node_text(self, node: dict, columns: list, show_timing: bool, show_counts: bool) -> str:
+        """Format node text with additional information."""
+        text = node['name']
+        
+        # Add timing information if available and requested
+        if show_timing and len(columns) > 1:
+            timing_cols = [col for col in columns[1:] if 'time' in col.lower()]
+            if timing_cols:
+                timing_info = []
+                for col in timing_cols[:2]:  # Show first 2 timing columns
+                    value = node['row_data'].get(col, '')
+                    if value:
+                        timing_info.append(f"{col}: {value}")
+                if timing_info:
+                    text += f" `({', '.join(timing_info)})`"
+        
+        # Add count information if available and requested
+        if show_counts and len(columns) > 1:
+            count_cols = [col for col in columns[1:] if 'count' in col.lower() or 'calls' in col.lower()]
+            if count_cols:
+                count_value = node['row_data'].get(count_cols[0], '')
+                if count_value:
+                    text += f" **[{count_value} calls]**"
+        
+        return text
+    
     def run(self):
         """Run the Streamlit application."""
         # Get conversion options from sidebar
@@ -732,6 +1010,12 @@ class StreamlitUI:
         if options["mode"] == "🔍 CSV Comparison & AI Analysis":
             # Render the comparison page (no header/footer needed as it's self-contained)
             render_comparison_page()
+            return
+        
+        # Check if this is the tree viewer page
+        if options["mode"] == "🌳 CSV Tree Viewer":
+            # Render the tree viewer page
+            self.render_tree_viewer()
             return
         
         # For other modes, render normal header
