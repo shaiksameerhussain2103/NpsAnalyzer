@@ -88,7 +88,7 @@ class StreamlitUI:
                 "CSV File Splitter", 
                 "🔍 CSV Comparison & AI Analysis", 
                 "🤖 LLM-Powered Snapshots Comparison Tool",  # New LLM-powered feature
-                "🌳 Snapshot Tree Viewer"
+                "🌳 CSV Tree Viewer"
             ],
             index=0,
             key="operation_mode_selection"  # Unique key to prevent caching issues
@@ -741,7 +741,7 @@ class StreamlitUI:
     
     def render_tree_viewer(self):
         """Render the CSV Tree Viewer interface."""
-        st.title("🌳 Snapshot Tree Viewer")
+        st.title("🌳 CSV Tree Viewer")
         st.markdown("### Interactive Hierarchical Tree View for CSV Files")
         
         st.markdown("""
@@ -1038,7 +1038,7 @@ class StreamlitUI:
             return
         
         # Check if this is the tree viewer page
-        if options["mode"] == "🌳 Snapshot Tree Viewer":
+        if options["mode"] == "🌳 CSV Tree Viewer":
             # Render the tree viewer page
             self.render_tree_viewer()
             return
