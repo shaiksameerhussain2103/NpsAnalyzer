@@ -144,7 +144,7 @@ def render_callstack_comparison_page():
                     "Hierarchy Level",
                     "Time Difference",
                 ],
-                index=0,
+                index=6,  # Default to "Time Difference"
                 help="Choose how to sort the comparison results. LLM options provide AI-powered prioritization.",
             )
             show_detailed_view = st.checkbox("Show detailed analysis", value=True)
@@ -325,11 +325,16 @@ def _display_comparison_results(
     # Convert results to DataFrame for display
     if results:
         df = pd.DataFrame(results)
+        
+        # Rename CaseType values for better display
+        df["CaseType"] = df["CaseType"].replace({
+            "1 - New Method": "Extra method call",
+            "3 - Performance Degradation": "Degradation"
+        })
 
         # Apply sorting
         sort_column_map = {
             "Case Type": "CaseType",
-            "Callstack ID": "CallstackID",
             "Hierarchy Level": "HierarchyLevel",
             "Time Difference": "TimeDifference",
         }
@@ -337,35 +342,34 @@ def _display_comparison_results(
         if sort_by in sort_column_map:
             sort_column = sort_column_map[sort_by]
             if sort_column == "HierarchyLevel":
-                df = df.sort_values([sort_column, "CaseType", "CallstackID"])
+                df = df.sort_values([sort_column, "CaseType"])
+            elif sort_column == "TimeDifference":
+                # Sort by time difference in descending order (highest impact first)
+                df = df.sort_values([sort_column, "HierarchyLevel"], ascending=[False, True])
             else:
                 df = df.sort_values([sort_column, "HierarchyLevel"])
+        
+        # Remove CallstackID column from display (keep for internal processing)
+        display_df = df.drop(columns=["CallstackID"])
 
         # Display results
         st.subheader("📊 Comparison Results")
 
         # Filter options
-        col1, col2 = st.columns(2)
-
-        with col1:
-            case_filter = st.multiselect(
-                "Filter by case type:",
-                options=df["CaseType"].unique(),
-                default=df["CaseType"].unique(),
-            )
-
-        with col2:
-            callstack_filter = st.multiselect(
-                "Filter by callstack ID:", options=sorted(df["CallstackID"].unique()), default=[]
-            )
+        case_filter = st.multiselect(
+            "Filter by case type:",
+            options=df["CaseType"].unique(),
+            default=df["CaseType"].unique(),
+        )
 
         # Apply filters
         filtered_df = df[df["CaseType"].isin(case_filter)]
-        if callstack_filter:
-            filtered_df = filtered_df[filtered_df["CallstackID"].isin(callstack_filter)]
+        
+        # Create display dataframe without CallstackID for filtered results
+        filtered_display_df = filtered_df.drop(columns=["CallstackID"])
 
         # Display filtered results
-        st.dataframe(filtered_df, use_container_width=True, hide_index=True)
+        st.dataframe(filtered_display_df, use_container_width=True, hide_index=True)
 
         # Detailed analysis view
         if show_detailed_view and not filtered_df.empty:
@@ -413,7 +417,7 @@ def _display_comparison_results(
 
 def _render_detailed_row(row):
     """Render a detailed view of a single comparison result."""
-    if row["CaseType"] == "1 - New Method":
+    if row["CaseType"] == "Extra method call":
         st.markdown(
             f"""
         **🆕 New Method Detected**
@@ -423,7 +427,7 @@ def _render_detailed_row(row):
         - **Time Added**: {row['TimeDifference']}
         """
         )
-    else:  # Performance Degradation
+    else:  # Performance Degradation (now "Degradation")
         st.markdown(
             f"""
         **📈 Performance Degradation**
