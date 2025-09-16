@@ -82,7 +82,7 @@ class StreamlitUI:
                 "Snapshot Curator", 
                 "🔍 Snapshot Comparison & AI Analysis", 
                 "🤖 LLM-Powered Snapshots Comparison Tool",  # New LLM-powered feature
-                "🌳 Snapshot Tree Viewer"
+                "🌳 Snapshot Hotspot Viewer"
             ],
             index=0,
             key="operation_mode_selection"  # Unique key to prevent caching issues
@@ -709,8 +709,8 @@ class StreamlitUI:
             """)
     
     def render_tree_viewer(self):
-        """Render the Snapshot Tree Viewer interface."""
-        st.title("🌳 Snapshot Tree Viewer")
+        """Render the Snapshot Hotspot Viewer interface."""
+        st.title("🌳 Snapshot Hotspot Viewer")
         st.markdown("### Interactive Hierarchical Tree View for CSV Files")
         
         st.markdown("""
@@ -1007,7 +1007,7 @@ class StreamlitUI:
             return
         
         # Check if this is the Version Viewer page
-        if options["mode"] == "🌳 Snapshot Tree Viewer":
+        if options["mode"] == "🌳 Snapshot Hotspot Viewer":
             # Render the Version Viewer page
             self.render_tree_viewer()
             return
