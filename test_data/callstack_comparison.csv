@@ -1,0 +1,12 @@
+CallstackID,MethodName,HierarchyPath,TotalTime
+CS-1987,MainApp,MainApp,1000ms
+CS-1987,DataProcessor,MainApp;DataProcessor,800ms
+CS-1987,MemoryAllocator,MainApp;DataProcessor;MemoryAllocator,420ms
+CS-1987,NewCacheManager,MainApp;DataProcessor;NewCacheManager,150ms
+CS-2251,MainApp,MainApp,900ms
+CS-2251,DataLayer,MainApp;DataLayer,700ms
+CS-2251,DatabaseWriter,MainApp;DataLayer;DatabaseWriter,850ms
+CS-2251,NewConnectionPool,MainApp;DataLayer;NewConnectionPool,200ms
+CS-3045,ServiceManager,ServiceManager,500ms
+CS-3045,AuthService,ServiceManager;AuthService,300ms
+CS-3045,TokenValidator,ServiceManager;AuthService;TokenValidator,100ms
