@@ -48,24 +48,20 @@ class StreamlitUI:
     def setup_page_config(self):
         """Configure Streamlit page settings."""
         st.set_page_config(
-            page_title="File Converter - CSV/XML to JSON",
-            page_icon="🔄",
+            page_title="Performance Snapshot Analyzer",
+            page_icon="🔀",
             layout="wide",
             initial_sidebar_state="expanded"
         )
     
     def render_header(self):
         """Render the application header."""
-        st.title("🔄 File Converter")
-        st.markdown("### Convert CSV and XML files to JSON format")
+        st.title("Performance Snapshot Analyzer")
+        st.markdown("### Prune and Split NPS snapshots")
         
         st.markdown("""
         **Features:**
-        - 📊 CSV to JSON conversion with encoding detection
-        - 🌳 XML to JSON conversion with metadata
-        - ✂️ CSV file splitting for AI/LLM processing
-        - 📁 Batch processing support
-        - 📋 Data preview and validation
+        - 📊 Preview data before conversion
         - 💾 Download converted files
         """)
         
@@ -83,12 +79,10 @@ class StreamlitUI:
         conversion_mode = st.sidebar.radio(
             "Select Operation Mode:",
             [
-                "Single File Convert", 
-                "Batch Convert", 
-                "CSV File Splitter", 
-                "🔍 CSV Comparison & AI Analysis", 
+                "Snapshot Curator", 
+                "🔍 Snapshot Comparison & AI Analysis", 
                 "🤖 LLM-Powered Snapshots Comparison Tool",  # New LLM-powered feature
-                "🌳 CSV Tree Viewer"
+                "🌳 Snapshot Tree Viewer"
             ],
             index=0,
             key="operation_mode_selection"  # Unique key to prevent caching issues
@@ -107,19 +101,19 @@ class StreamlitUI:
         indent_size = st.sidebar.slider("JSON Indentation", 0, 8, 2)
         include_metadata = st.sidebar.checkbox("Include Metadata", value=True)
         
-        # CSV Splitting options (shown only for CSV Splitter mode)
+        # CSV Splitting options (shown only for Comparison Curator mode)
         splitting_options = {}
-        if conversion_mode == "CSV File Splitter":
-            st.sidebar.subheader("🔧 CSV Splitting Options")
+        if conversion_mode == "Snapshot Curator":
+            st.sidebar.subheader("🔧 Snapshot Splitting Options")
             
             split_method = st.sidebar.selectbox(
                 "Split Method:",
-                ["java_thread_run", "brute_force"],
+                ["Thread Wise", "Brute Force"],
                 index=0,
                 help="Choose how to split the CSV file"
             )
             
-            if split_method == "brute_force":
+            if split_method == "Brute Force":
                 st.sidebar.info("""
                 ⚡ **Brute Force Line-by-Line Splitting**
                 
@@ -143,7 +137,7 @@ class StreamlitUI:
                 Each main section and its sub-rows will be kept together in one file.
                 """)
                 
-            elif split_method == "java_thread_run":
+            elif split_method == "Thread Wise":
                 st.sidebar.info("""
                 🧵 **Java Thread.run Splitting**
                 
@@ -272,56 +266,56 @@ class StreamlitUI:
             
             st.divider()
             
-            # Conversion button
-            if st.button("🔄 Convert to JSON", type="primary", use_container_width=True):
-                with st.spinner("Converting file..."):
-                    try:
-                        # Create temporary file
-                        with tempfile.NamedTemporaryFile(delete=False, suffix=file_ext) as tmp_file:
-                            tmp_file.write(file_content)
-                            tmp_file_path = tmp_file.name
+            # # Conversion button
+            # if st.button("🔄 Convert to JSON", type="primary", use_container_width=True):
+            #     with st.spinner("Converting file..."):
+            #         try:
+            #             # Create temporary file
+            #             with tempfile.NamedTemporaryFile(delete=False, suffix=file_ext) as tmp_file:
+            #                 tmp_file.write(file_content)
+            #                 tmp_file_path = tmp_file.name
                         
-                        try:
-                            # Convert file
-                            json_data = None
-                            if file_ext == '.csv':
-                                json_data = self.converter.csv_to_json(tmp_file_path, options["encoding"])
-                            elif file_ext == '.xml':
-                                json_data = self.converter.xml_to_json(tmp_file_path)
+            #             try:
+            #                 # Convert file
+            #                 json_data = None
+            #                 if file_ext == '.csv':
+            #                     json_data = self.converter.csv_to_json(tmp_file_path, options["encoding"])
+            #                 elif file_ext == '.xml':
+            #                     json_data = self.converter.xml_to_json(tmp_file_path)
                             
-                            if not options["metadata"]:
-                                # Remove metadata if not requested
-                                json_data = json_data.get("data", json_data)
+            #                 if not options["metadata"]:
+            #                     # Remove metadata if not requested
+            #                     json_data = json_data.get("data", json_data)
                             
-                            # Display success message
-                            st.success("✅ Conversion completed successfully!")
+            #                 # Display success message
+            #                 st.success("✅ Conversion completed successfully!")
                             
-                            # Show JSON preview
-                            st.subheader("📄 JSON Preview")
-                            json_str = json.dumps(json_data, indent=options["indent"], ensure_ascii=False)
+            #                 # Show JSON preview
+            #                 st.subheader("📄 JSON Preview")
+            #                 json_str = json.dumps(json_data, indent=options["indent"], ensure_ascii=False)
                             
-                            # Limit preview to first 2000 characters
-                            preview_str = json_str[:2000] + ("..." if len(json_str) > 2000 else "")
-                            st.code(preview_str, language='json')
+            #                 # Limit preview to first 2000 characters
+            #                 preview_str = json_str[:2000] + ("..." if len(json_str) > 2000 else "")
+            #                 st.code(preview_str, language='json')
                             
-                            # Download button
-                            output_filename = f"{Path(uploaded_file.name).stem}.json"
-                            st.download_button(
-                                label="💾 Download JSON File",
-                                data=json_str,
-                                file_name=output_filename,
-                                mime="application/json",
-                                use_container_width=True
-                            )
+            #                 # Download button
+            #                 output_filename = f"{Path(uploaded_file.name).stem}.json"
+            #                 st.download_button(
+            #                     label="💾 Download JSON File",
+            #                     data=json_str,
+            #                     file_name=output_filename,
+            #                     mime="application/json",
+            #                     use_container_width=True
+            #                 )
                             
-                        finally:
-                            os.unlink(tmp_file_path)
+            #             finally:
+            #                 os.unlink(tmp_file_path)
                             
-                    except FileConverterError as e:
-                        st.error(f"❌ Conversion failed: {str(e)}")
-                    except Exception as e:
-                        st.error(f"❌ Unexpected error: {str(e)}")
-                        st.code(traceback.format_exc())
+            #         except FileConverterError as e:
+            #             st.error(f"❌ Conversion failed: {str(e)}")
+            #         except Exception as e:
+            #             st.error(f"❌ Unexpected error: {str(e)}")
+            #             st.code(traceback.format_exc())
     
     def convert_batch_files(self, options: dict):
         """Handle batch file conversion."""
@@ -443,7 +437,7 @@ class StreamlitUI:
     
     def split_csv_files(self, options: dict):
         """Handle CSV file splitting functionality."""
-        st.subheader("✂️ CSV File Splitter")
+        st.subheader("✂️ Snapshot Curator")
         st.markdown("""
         **Split large CSV files into smaller chunks for easier AI/LLM processing.**
         
@@ -471,7 +465,7 @@ class StreamlitUI:
             uploaded_file.seek(0)
             
             # Analyze CSV structure first
-            with st.expander("📊 CSV File Analysis", expanded=True):
+            with st.expander("📊 Snapshot Analysis", expanded=True):
                 try:
                     with tempfile.NamedTemporaryFile(delete=False, suffix='.csv') as tmp_file:
                         tmp_file.write(file_content)
@@ -673,29 +667,6 @@ class StreamlitUI:
                         except Exception as e:
                             st.error(f"Error reading {split_file_path}: {e}")
                 
-                # Show JSON files if available
-                if results.get("converted_json_files"):
-                    st.write("**JSON Converted Files:**")
-                    for i, json_file_path in enumerate(results["converted_json_files"]):
-                        try:
-                            with open(json_file_path, 'r', encoding='utf-8') as f:
-                                json_content = f.read()
-                            
-                            filename = Path(json_file_path).name
-                            col1, col2 = st.columns([3, 1])
-                            with col1:
-                                st.write(f"📄 {filename}")
-                            with col2:
-                                st.download_button(
-                                    label="Download",
-                                    data=json_content,
-                                    file_name=filename,
-                                    mime="application/json",
-                                    key=f"json_download_{i}"
-                                )
-                        except Exception as e:
-                            st.error(f"Error reading {json_file_path}: {e}")
-                
                 # Add a button to clear results and start over
                 st.divider()
                 if st.button("🔄 Upload New File", type="secondary"):
@@ -715,7 +686,7 @@ class StreamlitUI:
             st.markdown("### 📊 Supported Formats")
             st.markdown("""
             - **Input**: CSV, XML
-            - **Output**: JSON
+            - **Output**: CSV
             - **Encoding**: UTF-8, Latin-1, CP1252
             """)
         
@@ -735,13 +706,11 @@ class StreamlitUI:
             - Check data preview before conversion
             - Large files may take longer to process
             - **NEW**: Split large CSV files for AI/LLM processing
-            - Use row-based splitting for equal-sized chunks
-            - Use column-based splitting to group by categories
             """)
     
     def render_tree_viewer(self):
-        """Render the CSV Tree Viewer interface."""
-        st.title("🌳 CSV Tree Viewer")
+        """Render the Snapshot Tree Viewer interface."""
+        st.title("🌳 Snapshot Tree Viewer")
         st.markdown("### Interactive Hierarchical Tree View for CSV Files")
         
         st.markdown("""
@@ -1026,7 +995,7 @@ class StreamlitUI:
         st.sidebar.write(f"DEBUG: Selected mode = '{options['mode']}'")
         
         # Check if this is the comparison page
-        if options["mode"] == "🔍 CSV Comparison & AI Analysis":
+        if options["mode"] == "🔍 Snapshot Comparison & AI Analysis":
             # Render the comparison page (no header/footer needed as it's self-contained)
             render_comparison_page()
             return
@@ -1037,9 +1006,9 @@ class StreamlitUI:
             render_callstack_comparison_page()
             return
         
-        # Check if this is the tree viewer page
-        if options["mode"] == "🌳 CSV Tree Viewer":
-            # Render the tree viewer page
+        # Check if this is the Version Viewer page
+        if options["mode"] == "🌳 Snapshot Tree Viewer":
+            # Render the Version Viewer page
             self.render_tree_viewer()
             return
         
@@ -1051,7 +1020,7 @@ class StreamlitUI:
             self.convert_single_file(options)
         elif options["mode"] == "Batch Convert":
             self.convert_batch_files(options)
-        else:  # CSV File Splitter
+        else:  # Snapshot Curator
             self.split_csv_files(options)
         
         self.render_footer()
