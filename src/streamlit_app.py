@@ -98,7 +98,7 @@ class StreamlitUI:
             
             split_method = st.sidebar.selectbox(
                 "Split Method:",
-                ["brute_force", "hierarchical", "java_thread_run", "rows", "size", "column"],
+                ["java_thread_run", "hierarchical", "brute_force", "rows", "size", "column"],
                 index=0,
                 help="Choose how to split the CSV file"
             )
