@@ -9,6 +9,7 @@ import pandas as pd
 import json
 import os
 import io
+import time
 from typing import Dict, List, Tuple, Any, Optional
 import re
 import asyncio
@@ -42,27 +43,145 @@ class LLMCallstackComparator:
         self.llm_insights: str = ""
         self.model: str = model
 
-        # Initialize OpenAI client
+        # Initialize multiple AI clients for parallel processing
         self.llm_enabled: bool = False
-        self.client: Optional[Any] = None
-        if OPENAI_AVAILABLE and OpenAI is not None:
+        self.api_keys = [
+            api_key or os.getenv("OPENAI_API_KEY"),
+            os.getenv("OPENAI_API_KEY2"), 
+            os.getenv("OPENAI_API_KEY3")
+        ]
+        
+        # Filter out None values and create clients
+        self.api_keys = [key for key in self.api_keys if key is not None]
+        self.ai_clients = []
+        
+        if OPENAI_AVAILABLE and OpenAI is not None and self.api_keys:
             try:
-                api_key = api_key or os.getenv("OPENAI_API_KEY")
-                if api_key:
-                    self.client = OpenAI(
+                for i, api_key in enumerate(self.api_keys):
+                    client = OpenAI(
                         api_key=api_key,
                         base_url="https://api.siemens.com/llm/v1",
                     )
-                    self.llm_enabled = True
-                else:
-                    print("Warning: No OpenAI API key provided. Using fallback analysis.")
+                    self.ai_clients.append(client)
+                
+                # For backward compatibility, keep the original client reference
+                self.client = self.ai_clients[0] if self.ai_clients else None
+                self.llm_enabled = True
+                
+                # Rate limiting: Each key allows 60 requests/minute
+                self.requests_per_minute_per_key = 60
+                self.total_requests_per_minute = len(self.ai_clients) * self.requests_per_minute_per_key
+                
+                # Track usage per key to implement fair distribution
+                self.key_usage_tracker = {i: {'requests': 0, 'last_reset': time.time()} for i in range(len(self.ai_clients))}
+                
+                print(f"LLM Callstack Comparator initialized with {len(self.ai_clients)} API keys")
+                print(f"Total capacity: {self.total_requests_per_minute} requests/minute")
+                
             except Exception as e:
                 print(f"Warning: OpenAI initialization failed: {e}")
+                self.ai_clients = []
+                self.client = None
+        else:
+            print("Warning: No OpenAI API key provided. Using fallback analysis.")
 
         if not self.llm_enabled:
             print(
                 "Warning: LLM analysis disabled. Install openai package and provide API key for intelligent analysis."
             )
+
+    def _get_available_client(self) -> Tuple[int, Any]:
+        """
+        Get an available API client using round-robin with rate limit checking.
+        
+        Returns:
+            Tuple of (client_index, client) for the least used client
+        """
+        current_time = time.time()
+        
+        # Reset counters every minute
+        for key_idx in self.key_usage_tracker:
+            tracker = self.key_usage_tracker[key_idx]
+            if current_time - tracker['last_reset'] >= 60:
+                tracker['requests'] = 0
+                tracker['last_reset'] = current_time
+        
+        # Find the client with least usage that hasn't hit rate limit
+        available_clients = []
+        for i, client in enumerate(self.ai_clients):
+            requests_made = self.key_usage_tracker[i]['requests']
+            if requests_made < self.requests_per_minute_per_key:
+                available_clients.append((i, client, requests_made))
+        
+        if not available_clients:
+            # All clients at rate limit, use the one with oldest reset time
+            oldest_reset_idx = min(self.key_usage_tracker.keys(), 
+                                 key=lambda k: self.key_usage_tracker[k]['last_reset'])
+            print(f"Warning: All API keys at rate limit. Using key {oldest_reset_idx + 1}")
+            return oldest_reset_idx, self.ai_clients[oldest_reset_idx]
+        
+        # Return the client with least usage
+        client_idx, client, usage = min(available_clients, key=lambda x: x[2])
+        self.key_usage_tracker[client_idx]['requests'] += 1
+        
+        print(f"Using API key {client_idx + 1} (usage: {usage + 1}/{self.requests_per_minute_per_key})")
+        return client_idx, client
+
+    def _make_api_request_with_retry(self, messages: List[Dict], max_retries: int = 3, 
+                                   retry_different_key: bool = True) -> str:
+        """
+        Make API request with automatic retry and key rotation on failure.
+        
+        Args:
+            messages: List of messages for the API call
+            max_retries: Maximum retry attempts
+            retry_different_key: Whether to try different keys on failure
+            
+        Returns:
+            API response content
+        """
+        last_error = None
+        used_keys = set()
+        client_idx = 0  # Initialize to avoid unbound variable warning
+        
+        for attempt in range(max_retries + 1):
+            try:
+                # Get an available client
+                client_idx, client = self._get_available_client()
+                
+                # If retrying with different key, avoid already used keys
+                if retry_different_key and attempt > 0 and client_idx in used_keys:
+                    # Try to find an unused key
+                    for i, alt_client in enumerate(self.ai_clients):
+                        if i not in used_keys:
+                            client_idx, client = i, alt_client
+                            self.key_usage_tracker[client_idx]['requests'] += 1
+                            break
+                
+                used_keys.add(client_idx)
+                
+                # Make the API request
+                response = client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    max_tokens=4000,
+                    temperature=0.1,
+                )
+                
+                print(f"API request successful using key {client_idx + 1}")
+                return response.choices[0].message.content or ""
+                
+            except Exception as e:
+                last_error = e
+                if attempt < max_retries:
+                    wait_time = min(10 * (attempt + 1), 30)  # Exponential backoff
+                    print(f"API request attempt {attempt + 1} failed with key {client_idx + 1}: {e}")
+                    print(f"Retrying in {wait_time}s...")
+                    time.sleep(wait_time)
+                else:
+                    print(f"All retry attempts failed. Last error: {e}")
+        
+        raise Exception(f"API request failed after {max_retries + 1} attempts: {last_error}")
 
     def parse_csv_file(self, file_path: str) -> pd.DataFrame:
         """
@@ -389,25 +508,18 @@ Begin analysis now:
 """
 
         try:
-            if self.client is None:
-                raise ValueError("OpenAI client not initialized")
+            if not self.ai_clients:
+                raise ValueError("No OpenAI clients initialized")
 
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": "You are an expert performance analyst. Provide detailed, actionable callstack performance analysis in valid JSON format.",
-                    },
-                    {"role": "user", "content": prompt},
-                ],
-                max_tokens=4000,
-                temperature=0.1,  # Low temperature for consistent analysis
-            )
+            messages = [
+                {
+                    "role": "system",
+                    "content": "You are an expert performance analyst. Provide detailed, actionable callstack performance analysis in valid JSON format.",
+                },
+                {"role": "user", "content": prompt},
+            ]
 
-            llm_response = response.choices[0].message.content
-            if llm_response is None:
-                llm_response = ""
+            llm_response = self._make_api_request_with_retry(messages)
             self.llm_insights = llm_response
             return llm_response
 
