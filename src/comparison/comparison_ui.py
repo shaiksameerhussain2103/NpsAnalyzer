@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-CSV Comparison UI Page
+Snapshot Comparison UI Page
 ======================
 
-Streamlit page for CSV comparison and AI analysis functionality.
+Streamlit page for Snapshot Comparison and AI analysis functionality.
 This is an isolated addon feature that provides:
 - Dual CSV upload interface
 - File selection from separated outputs
@@ -37,13 +37,13 @@ except ImportError as e:
 
 
 def render_comparison_page():
-    """Render the complete CSV comparison page."""
+    """Render the complete Snapshot Comparison page."""
     
     st.title("🔍 Advanced Analysis Suite")
     st.markdown("---")
     
     # Create tabs for different analysis features
-    tab1, tab2 = st.tabs(["📊 CSV Comparison", "🔍 Stack Trace Analyzer"])
+    tab1, tab2 = st.tabs(["📊 Snapshot Comparison", "🔍 Stack Trace Analyzer"])
     
     with tab1:
         render_csv_comparison_tab()
@@ -74,9 +74,9 @@ def render_stack_trace_analyzer_tab():
 
 
 def render_csv_comparison_tab():
-    """Render the CSV comparison functionality (original functionality preserved)"""
+    """Render the Snapshot Comparison functionality (original functionality preserved)"""
     st.markdown("""
-    **Advanced CSV Comparison Tool with Line-by-Line Analysis & AI**
+    **Advanced Snapshot Comparison Tool with Line-by-Line Analysis & AI**
     
     This addon feature allows you to:
     - Upload two CSV files for comparison
