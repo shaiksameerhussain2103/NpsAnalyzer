@@ -184,9 +184,9 @@ def process_uploaded_file(uploaded_file, file_type: str):
                     
                     # Initialize CSV splitter
                     splitter = CSVSplitter(output_dir)
-                    
-                    # Use brute force splitting method
-                    separated_files = splitter.split_by_brute_force_line_by_line(temp_file_path)
+
+                    # Use Java thread run splitting method
+                    separated_files = splitter.split_by_java_thread_run(temp_file_path)
                     
                     if separated_files:
                         # Store in session state
