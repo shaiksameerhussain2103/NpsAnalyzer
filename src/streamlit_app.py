@@ -25,13 +25,16 @@ from typing import Optional
 import pandas as pd
 import streamlit as st
 
-from file_converter import FileConverter, FileConverterError
 try:
+    from file_converter import FileConverter, FileConverterError
     from csv_splitter import CSVSplitterError
     from comparison.comparison_ui import render_comparison_page
+    from comparison.callstack_comparison_ui import render_callstack_comparison_page
 except ImportError:
+    from .file_converter import FileConverter, FileConverterError
     from .csv_splitter import CSVSplitterError
     from .comparison.comparison_ui import render_comparison_page
+    from .comparison.callstack_comparison_ui import render_callstack_comparison_page
 
 
 class StreamlitUI:
@@ -72,10 +75,23 @@ class StreamlitUI:
         """Render the sidebar with conversion options."""
         st.sidebar.header("⚙️ Conversion Settings")
         
+        # Clear any cached session state that might prevent UI updates
+        if "force_refresh" not in st.session_state:
+            st.session_state.force_refresh = True
+        
+        # Cache buster: Force UI refresh to show new callstack option
         conversion_mode = st.sidebar.radio(
             "Select Operation Mode:",
-            ["Single File Convert", "Batch Convert", "CSV File Splitter", "🔍 CSV Comparison & AI Analysis", "🌳 CSV Tree Viewer"],
-            index=0
+            [
+                "Single File Convert", 
+                "Batch Convert", 
+                "CSV File Splitter", 
+                "🔍 CSV Comparison & AI Analysis", 
+                "🔍 Compare Callstack Performance",  # New LLM-powered feature
+                "🌳 CSV Tree Viewer"
+            ],
+            index=0,
+            key="operation_mode_selection"  # Unique key to prevent caching issues
         )
         
         # Encoding selection for CSV files
@@ -1006,10 +1022,21 @@ class StreamlitUI:
         # Get conversion options from sidebar
         options = self.render_sidebar()
         
+        # Debug: Show current mode selection
+        st.sidebar.write(f"DEBUG: Selected mode = '{options['mode']}'")
+        
         # Check if this is the comparison page
         if options["mode"] == "🔍 CSV Comparison & AI Analysis":
             # Render the comparison page (no header/footer needed as it's self-contained)
             render_comparison_page()
+            return
+        
+        # Check if this is the callstack comparison page
+        if options["mode"] == "🔍 Compare Callstack Performance":
+            # Debug: Show that this option is being selected
+            st.write("DEBUG: Callstack Performance Comparison mode selected")
+            # Render the callstack comparison page (no header/footer needed as it's self-contained)
+            render_callstack_comparison_page()
             return
         
         # Check if this is the tree viewer page
