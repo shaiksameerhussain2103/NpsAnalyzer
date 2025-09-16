@@ -20,17 +20,17 @@ except ImportError:
 
 def render_callstack_comparison_page():
     """Render the main callstack comparison interface."""
-    st.title("🤖 LLM-Powered Callstack Performance Comparison")
-    st.markdown("### Intelligent analysis using GPT-4 for advanced pattern recognition")
+    st.title("🤖 LLM-Powered Snapshots Comparison Tool")
+    st.markdown("### Snapshot csv files comparison using GPT-4 for analyzing possible performance issues")
 
     st.markdown(
         """
-    **🧠 LLM-Enhanced Features:**
-    - 🎯 **Intelligent Root Cause Analysis** - AI explains WHY performance changed
-    - 📊 **Smart Pattern Recognition** - Detects systemic issues beyond simple metrics
-    - 🔍 **Severity-Based Prioritization** - Ranks issues by business impact
-    - 💡 **Actionable Recommendations** - Specific optimization advice for each finding
-    - �️ **Architectural Insights** - System-wide design concerns and trends
+    **🧠 Workflow:**
+    - **Input files** - Tool receives 2 csv files as input for comparison. These are pruned files containing only method calls as rows with possible issues.
+    - LLM analyzes the call stacks and identifies potential performance bottlenecks.
+    - Context to LLM includes - format of entries in csv file, both csv files, initial context to do snapshot analysis
+    - 🔍 **Severity-Based Prioritization** - Lists issues with severity based on time affected
+    - 🔍 **File comparsion** - Lists issues, based on new method added in second file, or existing method degraded
     """
     )
 

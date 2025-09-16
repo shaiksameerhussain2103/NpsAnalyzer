@@ -87,8 +87,8 @@ class StreamlitUI:
                 "Batch Convert", 
                 "CSV File Splitter", 
                 "🔍 CSV Comparison & AI Analysis", 
-                "🔍 Compare Callstack Performance",  # New LLM-powered feature
-                "🌳 CSV Tree Viewer"
+                "🤖 LLM-Powered Snapshots Comparison Tool",  # New LLM-powered feature
+                "🌳 Snapshot Tree Viewer"
             ],
             index=0,
             key="operation_mode_selection"  # Unique key to prevent caching issues
@@ -741,7 +741,7 @@ class StreamlitUI:
     
     def render_tree_viewer(self):
         """Render the CSV Tree Viewer interface."""
-        st.title("🌳 CSV Tree Viewer")
+        st.title("🌳 Snapshot Tree Viewer")
         st.markdown("### Interactive Hierarchical Tree View for CSV Files")
         
         st.markdown("""
@@ -1032,15 +1032,13 @@ class StreamlitUI:
             return
         
         # Check if this is the callstack comparison page
-        if options["mode"] == "🔍 Compare Callstack Performance":
-            # Debug: Show that this option is being selected
-            st.write("DEBUG: Callstack Performance Comparison mode selected")
+        if options["mode"] == "🤖 LLM-Powered Snapshots Comparison Tool":
             # Render the callstack comparison page (no header/footer needed as it's self-contained)
             render_callstack_comparison_page()
             return
         
         # Check if this is the tree viewer page
-        if options["mode"] == "🌳 CSV Tree Viewer":
+        if options["mode"] == "🌳 Snapshot Tree Viewer":
             # Render the tree viewer page
             self.render_tree_viewer()
             return
